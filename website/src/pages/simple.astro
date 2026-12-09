@@ -1,0 +1,207 @@
+---
+import Base from "../layouts/Base.astro";
+import { loadRelease } from "../lib/release";
+
+const release = loadRelease();
+const description = "An offline note-taking app for Windows. Your notes, folders and images stay on your computer.";
+---
+
+<Base title="Raku — notes that stay yours" description={description}>
+  <link slot="head" rel="preload" href="/fonts/BricolageGrotesque-Latin.woff2" as="font" type="font/woff2" crossorigin />
+  <div class="simple-page">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Raku home">
+        <img src="/favicon.svg" alt="" width="30" height="30" />
+        <span>Raku</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/snui1s/Raku">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Open source <span class="eyebrow-separator" aria-hidden="true">///</span> Offline <span class="eyebrow-separator" aria-hidden="true">///</span> Windows</p>
+          <h1 id="hero-title">Notes, kept offline.</h1>
+          <p class="intro">An offline note-taking app for Windows. Your notes, folders and images stay on your computer.</p>
+          <div class="actions">
+            <a class="download" href={release.url} data-download>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+              Download for Windows
+            </a>
+            <a class="docs-link" href="/docs/">Read the docs <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="download-note">{release.version ? `v${release.version} · ` : ""}About 5 MB · Free and open source</p>
+        </div>
+
+        <figure class="preview">
+          <figcaption>Raku note editor</figcaption>
+          <img src="/docs/editor-dark.png" alt="Raku's dark note editor with folders, rich text, checklists and a focused writing page" width="1440" height="900" fetchpriority="high" decoding="async" />
+        </figure>
+      </section>
+
+      <section class="features" id="features" aria-labelledby="features-title">
+        <div class="section-heading">
+          <p class="eyebrow">What you get</p>
+          <h2 id="features-title">Small, quick, and offline.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="local-feature">
+            <h3>Notes stay on this computer.</h3>
+            <p>Raku stores notes and images locally. Use folders and search to organize them, add checklists and highlights, and export to Markdown or PDF.</p>
+          </article>
+          <dl class="specs">
+            <div><dt>~5 MB</dt><dd>Installer size</dd></div>
+            <div><dt>&lt; 0.1 s</dt><dd>Until the window appears</dd></div>
+            <div><dt>~2 s</dt><dd>Until it is ready to type</dd></div>
+          </dl>
+        </div>
+        <p class="measure">Measured on a Core Ultra 7 laptop with 32 GB RAM. <a href="https://github.com/snui1s/Raku/tree/main/bench">Measure your own machine.</a></p>
+      </section>
+
+      <section class="closing" aria-labelledby="closing-title">
+        <div>
+          <h2 id="closing-title">Download Raku.</h2>
+        </div>
+        <a class="download" href={release.url} data-download>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+          Download for Windows
+        </a>
+      </section>
+    </main>
+
+    <footer>
+      <span>Raku{release.version ? ` v${release.version}` : ""} · MIT licensed</span>
+      <nav aria-label="Footer navigation">
+        <a href="/docs/">Docs</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="https://github.com/snui1s/Raku">GitHub</a>
+      </nav>
+    </footer>
+  </div>
+</Base>
+
+<style>
+  @font-face {
+    font-family: "Bricolage Grotesque";
+    src: url("/fonts/BricolageGrotesque-Latin.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+  }
+
+  .simple-page {
+    --page-bg: #111010;
+    --page-surface: #191716;
+    --page-text: #f4efed;
+    --page-muted: #b5aaa6;
+    --page-coral: #f25c54;
+    --page-coral-button: #c83e37;
+    --page-border: rgb(255 255 255 / 12%);
+    min-height: 100vh;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: "Rubik", "Segoe UI", system-ui, sans-serif;
+  }
+
+  .simple-page :is(h1, h2, h3) {
+    font-family: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    font-weight: 700;
+  }
+
+  .site-header, main, footer {
+    width: min(1160px, calc(100% - 48px));
+    margin-inline: auto;
+  }
+
+  .site-header {
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--page-border);
+  }
+
+  .brand, .site-header nav, .actions, .download, footer nav { display: flex; align-items: center; }
+  .brand { gap: 10px; color: var(--page-text); font-size: 18px; font-weight: 700; text-decoration: none; }
+  .site-header nav { gap: clamp(16px, 3vw, 34px); }
+  .site-header nav a, footer a, .docs-link { color: var(--page-muted); font-size: 14px; text-decoration: none; }
+  .site-header nav a:hover, footer a:hover, .docs-link:hover { color: var(--page-text); }
+  .simple-page a:focus-visible { outline: 2px solid var(--page-coral); outline-offset: 4px; border-radius: 3px; }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    align-items: center;
+    gap: clamp(36px, 7vw, 96px);
+    padding-block: clamp(68px, 10vw, 132px) clamp(76px, 11vw, 140px);
+  }
+
+  .eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--page-coral); font-size: 12px; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; }
+  .eyebrow-separator { color: var(--page-text); font-size: 10px; letter-spacing: -0.18em; }
+  h1 { margin: 0; max-width: 12ch; font-size: clamp(44px, 6vw, 76px); line-height: 1.04; letter-spacing: -0.045em; }
+  .intro { max-width: 43ch; margin: 24px 0 0; color: var(--page-muted); font-size: clamp(16px, 1.5vw, 18px); line-height: 1.65; }
+  .actions { flex-wrap: wrap; gap: 16px 22px; margin-top: 30px; }
+  .download { min-height: 48px; box-sizing: border-box; justify-content: center; gap: 10px; padding: 0 18px; border-radius: 8px; background: var(--page-coral-button); color: white; font-size: 14px; font-weight: 600; text-decoration: none; transition: background 140ms ease; }
+  .download:hover { background: #aa322d; }
+  .docs-link { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; }
+  .docs-link span { color: var(--page-coral); }
+  .download-note { margin: 14px 0 0; color: var(--page-muted); font-size: 12px; }
+
+  .preview { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--page-border); border-radius: 16px; background: var(--page-surface); }
+  .preview figcaption { padding: 12px 14px 10px; color: var(--page-muted); font-size: 12px; }
+  .preview img { display: block; width: 100%; height: auto; }
+
+  .features { padding: 54px 0 90px; border-top: 1px solid var(--page-border); }
+  .section-heading { max-width: 620px; margin-bottom: 34px; }
+  .section-heading .eyebrow { margin-bottom: 14px; }
+  .section-heading h2, .closing h2 { margin: 0; font-size: clamp(34px, 4.5vw, 52px); line-height: 1.12; letter-spacing: -0.035em; }
+  .feature-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(240px, 0.8fr); gap: clamp(36px, 8vw, 112px); padding-top: 24px; border-top: 1px solid var(--page-border); }
+  .local-feature { max-width: 48ch; }
+  .feature-grid h3 { margin: 0 0 12px; font-size: clamp(22px, 2.5vw, 30px); line-height: 1.2; }
+  .feature-grid p { margin: 0; color: var(--page-muted); font-size: 15px; line-height: 1.65; }
+  .specs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 18px; margin: 0; }
+  .specs div:first-child { grid-column: 1 / -1; }
+  .specs dt { color: var(--page-coral); font-family: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif; font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .specs dd { margin: 2px 0 0; color: var(--page-muted); font-size: 12px; line-height: 1.5; }
+  .measure { margin: 22px 0 0; color: var(--page-muted); font-size: 12px; }
+  .measure a { color: var(--page-text); text-underline-offset: 3px; }
+  .measure a:hover { color: var(--page-coral); }
+
+  .closing { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-bottom: 76px; padding-block: 30px; border-top: 1px solid var(--page-border); }
+  .closing h2 { font-size: clamp(28px, 3.8vw, 42px); }
+
+  footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding-block: 24px 30px; border-top: 1px solid var(--page-border); color: var(--page-muted); font-size: 12px; }
+  footer nav { flex-wrap: wrap; gap: 10px 22px; }
+
+  @media (max-width: 800px) {
+    .hero { grid-template-columns: 1fr; gap: 42px; padding-top: 70px; }
+    .hero-copy { max-width: 600px; }
+    .preview { max-width: 700px; }
+  }
+
+  @media (max-width: 600px) {
+    .site-header, main, footer { width: calc(100% - 40px); }
+    .site-header { min-height: 70px; }
+    .brand { gap: 7px; font-size: 16px; }
+    .brand img { width: 26px; height: 26px; }
+    .site-header nav { gap: 14px; }
+    .site-header nav a { font-size: 12px; }
+    .hero { gap: 34px; padding-block: 62px 72px; }
+    h1 { font-size: clamp(42px, 12vw, 58px); }
+    .actions { gap: 8px 18px; }
+    .download { min-height: 46px; padding-inline: 14px; font-size: 13px; }
+    .preview { border-radius: 12px; }
+    .features { padding: 46px 0 64px; }
+    .section-heading { margin-bottom: 30px; }
+    .feature-grid { grid-template-columns: 1fr; gap: 30px; }
+    .closing { align-items: flex-start; flex-direction: column; margin-bottom: 54px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .download { transition: none; }
+  }
+</style>

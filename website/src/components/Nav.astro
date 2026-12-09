@@ -6,6 +6,7 @@
   </a>
   <div class="links">
     <a href="/#features">Features</a>
+    <a class="simple-link" href="/simple/">Simple page</a>
     <a href="/docs/">Docs</a>
     <a href="https://github.com/snui1s/Raku" rel="noopener">GitHub</a>
   </div>
@@ -24,5 +25,8 @@
   .links { display: flex; align-items: center; gap: 26px; font-size: 14px; }
   .links a { color: #c9d4ec; text-decoration: none; transition: color 0.15s; }
   .links a:hover { color: var(--text); }
-  @media (max-width: 640px) { .links a { display: none; } }
+  @media (max-width: 640px) {
+    .links a:not(.simple-link) { display: none; }
+    .links a.simple-link { display: flex; align-items: center; min-height: 44px; }
+  }
 </style>
