@@ -13,8 +13,11 @@ import Highlight from "@tiptap/extension-highlight";
 import { TextStyle } from "@tiptap/extension-text-style";
 import FontFamily from "@tiptap/extension-font-family";
 import Color from "@tiptap/extension-color";
+import CodeBlock from "@tiptap/extension-code-block";
+import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { canonicalLanguage, tokenize, type Token } from "./highlight";
 
 export const CURRENT_LINE_CLASS = "raku-current-line";
 
@@ -41,11 +44,47 @@ export const CurrentLine = Extension.create({
   },
 });
 
+// Colours the text of code blocks (see highlight.ts). Nodes never change, so a block that was not edited keeps its tokens.
+const tokensOf = new WeakMap<PMNode, Token[]>();
+
+function highlightPlugin() {
+  return new Plugin({
+    props: {
+      decorations(state) {
+        const decorations: Decoration[] = [];
+        state.doc.descendants((node, pos) => {
+          if (node.type.name !== "codeBlock") return;
+          let tokens = tokensOf.get(node);
+          if (!tokens) {
+            tokens = tokenize(node.textContent, canonicalLanguage(node.attrs.language));
+            tokensOf.set(node, tokens);
+          }
+          for (const token of tokens) {
+            decorations.push(Decoration.inline(pos + 1 + token.from, pos + 1 + token.to, { class: `tk-${token.type}` }));
+          }
+          return false;
+        });
+        return decorations.length ? DecorationSet.create(state.doc, decorations) : null;
+      },
+    },
+  });
+}
+
+const createCodeBlock = (nodeView?: NodeViewRenderer) =>
+  CodeBlock.extend({
+    ...(nodeView ? { addNodeView: () => nodeView } : {}),
+    addProseMirrorPlugins() {
+      return [...(this.parent?.() ?? []), highlightPlugin()];
+    },
+  });
+
 // Extension set shared by the app and the toolbar tests (no Tauri/React imports here).
-export function createEditorExtensions(imageNodeView?: NodeViewRenderer) {
+// The node views (React) are passed in by the app.
+export function createEditorExtensions(imageNodeView?: NodeViewRenderer, codeBlockNodeView?: NodeViewRenderer) {
   return [
     StarterKit.configure({
       bulletList: false,
+      codeBlock: false,
       orderedList: false,
       listItem: false,
       dropcursor: false,
@@ -53,6 +92,7 @@ export function createEditorExtensions(imageNodeView?: NodeViewRenderer) {
     }),
     ListItem,
     CurrentLine,
+    createCodeBlock(codeBlockNodeView),
     Dropcursor.configure({
       color: "var(--color-accent)", // Dynamic accent color
       width: 2,

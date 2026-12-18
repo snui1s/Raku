@@ -128,6 +128,11 @@
    DEFAULT COLOR VARIABLES
    ============================================ */
 :root {
+  /* code colours (the commands and keywords use the accent) */
+  --raku-tk-flag: #2a56b8;
+  --raku-tk-str: #2d7a35;
+  --raku-tk-num: #a8620a;
+  --raku-tk-var: #0f766e;
   --raku-accent: #f25c54;
   --raku-accent-hover: #e04d45;
   --raku-accent-muted: rgba(242, 92, 84, 0.2);
@@ -143,6 +148,10 @@
 }
 
 .dark {
+  --raku-tk-flag: #8fb4ff;
+  --raku-tk-str: #9bc995;
+  --raku-tk-num: #e3a63b;
+  --raku-tk-var: #5eead4;
   --raku-bg: #0a0a0a;
   --raku-bg-secondary: #121212;
   --raku-bg-tertiary: #1a1a1a;
@@ -711,10 +720,10 @@ svg.lucide {
   user-select: none;
   pointer-events: none;
 }
-/* a code block starts its text below its padding */
-:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > pre::after {
-  top: 1rem;
-  line-height: calc(1.5 * 0.875rem);
+/* a code block starts its text below its header and padding (its node view sits in a wrapper that Tiptap names node-codeBlock) */
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > .node-codeBlock::after {
+  top: 2.5rem;
+  line-height: 1.3125rem;
 }
 
 [data-gutter="dashes"] .ProseMirror > :is(p, h1, h2, h3, h4)::before,
@@ -726,3 +735,92 @@ svg.lucide {
   color: var(--raku-text);
   opacity: 1;
 }
+
+/* ============================================
+   CODE BLOCKS
+   A block has a header (language, line count, Copy), a gutter of line numbers and the code, which
+   scrolls sideways inside itself. The border belongs to the block, not to the scrolling part, so the
+   marker of the line gutter can sit outside it.
+   ============================================ */
+.ProseMirror .cb {
+  margin: 1em 0;
+  border: 1px solid var(--raku-border);
+  border-radius: 6px;
+  background: var(--raku-bg-tertiary);
+  font-family: "Fira Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+.cb-h {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.75rem;
+  box-sizing: border-box;
+  padding: 0 0.25rem 0 0.25rem;
+  border-bottom: 1px solid var(--raku-border);
+  border-radius: 5px 5px 0 0;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  color: var(--raku-text-muted);
+  user-select: none;
+}
+.cb-h select {
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  padding: 0.125rem 0.25rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cb-h select:hover { background: var(--raku-bg-secondary); color: var(--raku-text); }
+.cb-h select option { background: var(--raku-dropdown-bg); color: var(--raku-text); }
+.cb-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.cb-h button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cb-h button:hover { background: var(--raku-bg-secondary); color: var(--raku-text); }
+.cb-h button.failed { color: #dc2626; }
+.cb-body { display: flex; align-items: flex-start; }
+.cb-gutter {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 2.25rem;
+  padding: 0.75rem 0.625rem 0.75rem 0.5rem;
+  color: var(--raku-text-muted);
+  opacity: 0.6;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.cb-gutter span { height: 1.3125rem; line-height: 1.3125rem; }
+.ProseMirror .cb pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 1rem 0.75rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+}
+.ProseMirror .cb .cb-code { display: block; width: max-content; min-width: 100%; white-space: pre; }
+
+.tk-cmd, .tk-kw { color: var(--raku-accent); }
+.tk-flag, .tk-key { color: var(--raku-tk-flag); }
+.tk-str { color: var(--raku-tk-str); }
+.tk-num { color: var(--raku-tk-num); }
+.tk-var { color: var(--raku-tk-var); }
+.tk-comment { color: var(--raku-text-muted); }
