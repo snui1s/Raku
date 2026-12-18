@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { TabBar, type TabInfo } from "./TabBar";
+import type { Layout } from "../../utils/workspace";
 
 afterEach(cleanup);
 
@@ -11,9 +12,9 @@ const tabs: TabInfo[] = [
   { id: "c", title: "", pinned: false, dirty: false },
 ];
 
-const setup = (activeId: string | null = "b") => {
-  const handlers = { onSelect: vi.fn(), onClose: vi.fn(), onNew: vi.fn() };
-  render(<TabBar tabs={tabs} activeId={activeId} {...handlers} />);
+const setup = (activeId: string | null = "b", over: { layout?: Layout; alsoShownId?: string | null } = {}) => {
+  const handlers = { onSelect: vi.fn(), onClose: vi.fn(), onNew: vi.fn(), onLayout: vi.fn() };
+  render(<TabBar tabs={tabs} activeId={activeId} layout={over.layout ?? "single"} alsoShownId={over.alsoShownId} {...handlers} />);
   return handlers;
 };
 
@@ -72,8 +73,31 @@ describe("TabBar", () => {
   });
 
   it("renders with no tabs and no active note", () => {
-    render(<TabBar tabs={[]} activeId={null} onSelect={() => {}} onClose={() => {}} onNew={() => {}} />);
+    render(<TabBar tabs={[]} activeId={null} onSelect={() => {}} onClose={() => {}} onNew={() => {}} layout="single" onLayout={() => {}} />);
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(screen.getByRole("button", { name: "New note" })).toBeTruthy();
+  });
+
+  it("shows which layout is in use and switches to another", () => {
+    const { onLayout } = setup("b", { layout: "cols" });
+    expect(screen.getByRole("button", { name: "Side by side" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "One pane" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
+    expect(onLayout).toHaveBeenCalledWith("rows");
+    fireEvent.click(screen.getByRole("button", { name: "One pane" }));
+    expect(onLayout).toHaveBeenLastCalledWith("single");
+  });
+
+  it("names the shortcut in the layout buttons", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Stacked" }).getAttribute("title")).toBe("Stacked (Ctrl+\\)");
+  });
+
+  it("marks the tab of the note that the other pane shows", () => {
+    setup("b", { layout: "cols", alsoShownId: "c" });
+    const [a, b, c] = screen.getAllByRole("tab");
+    expect(c.getAttribute("data-also-shown")).toBe("true");
+    expect(a.getAttribute("data-also-shown")).toBeNull();
+    expect(b.getAttribute("data-also-shown")).toBeNull();
   });
 });

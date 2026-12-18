@@ -155,6 +155,11 @@ describe("layout", () => {
     expect(reduce(base({ ratio: 0.4 }), { type: "ratio", ratio: Number.NaN }).ratio).toBe(0.4);
   });
 
+  it("gives back the same workspace when the pane already has the focus", () => {
+    const w = base({ active: 1 });
+    expect(reduce(w, { type: "focus", pane: 1 })).toBe(w);
+  });
+
   it("only focuses a pane that is on screen", () => {
     expect(reduce(base(), { type: "focus", pane: 1 }).active).toBe(1);
     expect(reduce(base({ layout: "single" }), { type: "focus", pane: 1 }).active).toBe(0);

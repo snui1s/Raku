@@ -1,4 +1,5 @@
-import { FileText, Pin, Plus, X } from "lucide-react";
+import { Columns2, FileText, Pin, Plus, Rows2, Square, X } from "lucide-react";
+import type { Layout } from "../../utils/workspace";
 
 export interface TabInfo {
   id: string;
@@ -13,6 +14,10 @@ interface TabBarProps {
   onSelect: (id: string) => void;
   onClose: (id: string) => void;
   onNew: () => void;
+  layout: Layout;
+  onLayout: (layout: Layout) => void;
+  // The note shown in the other pane when two are on screen, so its tab can say so
+  alsoShownId?: string | null;
 }
 
 function Torii() {
@@ -26,7 +31,7 @@ function Torii() {
   );
 }
 
-export function TabBar({ tabs, activeId, onSelect, onClose, onNew }: TabBarProps) {
+export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLayout, alsoShownId = null }: TabBarProps) {
   return (
     <div
       role="tablist"
@@ -39,18 +44,22 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew }: TabBarProps
 
       {tabs.map((tab) => {
         const selected = tab.id === activeId;
+        const alsoShown = !selected && tab.id === alsoShownId;
         const title = tab.title || "Untitled";
         return (
           <div
             key={tab.id}
             role="tab"
             aria-selected={selected}
+            data-also-shown={alsoShown || undefined}
             className={`group flex items-center min-w-0 shrink-0 border-r border-app-border text-xs transition-colors ${
               tab.pinned ? "" : "max-w-52"
             } ${
               selected
                 ? "bg-app-main text-app-text shadow-[inset_0_2px_0_var(--color-accent)]"
-                : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
+                : alsoShown
+                  ? "text-app-text shadow-[inset_0_2px_0_var(--color-app-muted)] hover:bg-app-tertiary"
+                  : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
             }`}
           >
             <button
@@ -88,6 +97,28 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew }: TabBarProps
       >
         <Plus size={14} />
       </button>
+
+      <span className="flex-1" />
+      <div role="group" aria-label="Layout" className="shrink-0 flex items-center gap-0.5 px-2">
+        {([
+          ["single", "One pane", Square],
+          ["cols", "Side by side", Columns2],
+          ["rows", "Stacked", Rows2],
+        ] as const).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            onClick={() => onLayout(id)}
+            aria-label={label}
+            aria-pressed={layout === id}
+            title={`${label} (Ctrl+\\)`}
+            className={`w-6 h-6 grid place-items-center rounded cursor-pointer transition-colors ${
+              layout === id ? "bg-accent/15 text-accent" : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
+            }`}
+          >
+            <Icon size={13} />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

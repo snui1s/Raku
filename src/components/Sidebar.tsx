@@ -10,6 +10,7 @@ import {
   Search,
   PanelLeftClose,
   FilePlus2,
+  Columns2,
   FileText,
 } from "lucide-react";
 import { Note, Folder } from "../hooks/useNotes";
@@ -33,6 +34,8 @@ interface SidebarProps {
   renameFolder: (id: string, name: string) => void;
   deleteFolder: (id: string) => void;
   onOpenPalette: () => void;
+  // Open a note in the other pane (Alt+click). Left out where there is no second pane.
+  onOpenBeside?: (id: string) => void;
 }
 
 // Reuse the locale formatters across notes and drag renders instead of initializing ICU for every label.
@@ -74,6 +77,7 @@ export function Sidebar({
   renameFolder,
   deleteFolder,
   onOpenPalette,
+  onOpenBeside,
 }: SidebarProps) {
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>(
     () => {
@@ -256,9 +260,10 @@ export function Sidebar({
       <div key={note.id} className="group relative flex items-center gap-0.5">
         <button
           onPointerDown={(e) => startPointerDrag(e, note)}
-          onClick={() => {
+          onClick={(e) => {
             if (suppressClickRef.current) return;
-            handleSelectNote(note.id);
+            if (e.altKey && onOpenBeside) onOpenBeside(note.id);
+            else handleSelectNote(note.id);
           }}
           className={`flex-1 min-w-0 text-left pl-3 pr-2 h-7 rounded text-[0.8125rem] transition-colors flex items-center gap-1.5 ${
             isDragged
@@ -306,6 +311,16 @@ export function Sidebar({
         </button>
 
         <div className="absolute right-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 in-[.raku-dragging]:hidden bg-app-sidebar rounded px-0.5">
+          {onOpenBeside && (
+            <button
+              onClick={() => onOpenBeside(note.id)}
+              className={smallBtn}
+              title="Open in the other pane (Alt+click)"
+              aria-label="Open in the other pane"
+            >
+              <Columns2 size={12} />
+            </button>
+          )}
           <button
             onClick={() => togglePinNote(note.id)}
             className={smallBtn}

@@ -1,5 +1,4 @@
-import { EditorContent } from "@tiptap/react";
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Fragment, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNotes } from "./hooks/useNotes";
 import "./index.css";
 
@@ -9,20 +8,22 @@ import { Header } from "./components/Header";
 import { EditorToolbar } from "./components/Editor/EditorToolbar";
 import { TabBar, type TabInfo } from "./components/Shell/TabBar";
 import { Rail } from "./components/Shell/Rail";
-import { PaneHeader } from "./components/Shell/PaneHeader";
+import { NotePane, type PaneState } from "./components/Pane/NotePane";
+import { Splitter } from "./components/Pane/Splitter";
 import { StatusBar } from "./components/Shell/StatusBar";
 import { UpdateModal } from "./components/UpdateModal";
 import { CommandPalette } from "./components/CommandPalette";
 import { ExportMenu } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
-import { PAPER_WIDTHS, ZOOM_STEP } from "./utils/settings";
+import { ZOOM_STEP } from "./utils/settings";
 
 // Hooks
 import { useAppUpdate } from "./hooks/useAppUpdate";
-import { flushAllEditors, useNoteEditor } from "./hooks/useNoteEditor";
+import { flushAllEditors } from "./hooks/useNoteEditor";
+import { useNarrow } from "./hooks/useNarrow";
 import { useWorkspace } from "./hooks/useWorkspace";
-import { orderedTabs } from "./utils/workspace";
+import { orderedTabs, type Layout } from "./utils/workspace";
 
 function App() {
   // Theme state
@@ -101,16 +102,31 @@ function App() {
   const { workspace, dispatch, focusedId } = useWorkspace({ noteIds, activeNoteId, selectNote, isLoaded });
   const shownNote = notes.find((n) => n.id === focusedId) ?? null;
 
-  // One editor for the focused note. It loads the note, autosaves and flushes by itself.
-  const { editor, dirty, flush } = useNoteEditor(shownNote, {
-    updateNote,
-    delay: settings.autosaveDelay,
-    spellcheck: settings.spellcheck,
-  });
+  // Where the notes are: one pane, side by side or stacked. Zen mode and a narrow window show one.
+  const narrow = useNarrow();
+  const layout: Layout = zenMode || narrow ? "single" : workspace.layout;
+  const focusedPane: 0 | 1 = layout === "single" ? 0 : workspace.active;
+  // With one pane on screen it shows the focused note, whichever pane that was
+  const paneNotes = layout === "single" ? [workspace.panes[workspace.active], null] : workspace.panes;
+
+  // Each pane has its own editor (and autosave). The toolbar, export menu and status bar use the focused one.
+  const [paneStates, setPaneStates] = useState<[PaneState | null, PaneState | null]>([null, null]);
+  const onPaneState = useCallback((i: 0 | 1, s: PaneState | null) => {
+    setPaneStates((prev) => {
+      const old = prev[i];
+      if (old === s || (old && s && old.editor === s.editor && old.dirty === s.dirty && old.flush === s.flush)) return prev;
+      const next: [PaneState | null, PaneState | null] = [prev[0], prev[1]];
+      next[i] = s;
+      return next;
+    });
+  }, []);
+  const focusedState = paneStates[focusedPane];
+  const editor = focusedState?.editor ?? null;
+  const dirty = focusedState?.dirty ?? false;
+  const flush = focusedState?.flush;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [zoomHint, setZoomHint] = useState<number | null>(null);
   const zoomHintTimer = useRef<number | null>(null);
-  const mainRef = useRef<HTMLElement>(null);
 
   const showZoomHint = useCallback((value: number) => {
     setZoomHint(value);
@@ -126,25 +142,6 @@ function App() {
       showZoomHint(settings.paperZoom);
     }
   }, [settings.paperZoom, showZoomHint]);
-
-  // Ctrl + scroll over the paper zooms it (needs a non-passive listener to stop page zoom)
-  useEffect(() => {
-    const el = mainRef.current;
-    if (!el) return;
-    let acc = 0;
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      acc += -e.deltaY * 0.05; // one mouse notch = 5%, trackpad pinch accumulates
-      const whole = Math.trunc(acc);
-      if (whole !== 0) {
-        zoomBy(whole);
-        acc -= whole;
-      }
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomBy, isLoaded, shownNote !== null]);
 
   // Ctrl + / Ctrl - / Ctrl 0
   useEffect(() => {
@@ -164,6 +161,19 @@ function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomBy, resetZoom]);
+
+  // Ctrl+\ : one pane, side by side, stacked
+  useEffect(() => {
+    const next: Record<Layout, Layout> = { single: "cols", cols: "rows", rows: "single" };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+        e.preventDefault();
+        dispatch({ type: "layout", layout: next[workspace.layout] });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [workspace.layout, dispatch]);
 
   // Command palette (Ctrl+K)
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -186,7 +196,7 @@ function App() {
   const justSavedTimeoutRef = useRef<number | null>(null);
 
   const saveNow = useCallback(async () => {
-    if (!shownNote) return;
+    if (!shownNote || !flush) return;
     if (!(await flush())) return;
 
     setJustSaved(true);
@@ -229,14 +239,21 @@ function App() {
     [selectNote, dispatch]
   );
 
+  const dirtyIds = new Set<string>();
+  ([0, 1] as const).forEach((i) => {
+    const id = paneNotes[i];
+    if (id && paneStates[i]?.dirty) dirtyIds.add(id);
+  });
   const tabs: TabInfo[] = orderedTabs(workspace).flatMap((id) => {
     const n = notes.find((x) => x.id === id);
-    return n ? [{ id, title: n.title, pinned: workspace.pinned.includes(id), dirty: id === focusedId && dirty }] : [];
+    return n ? [{ id, title: n.title, pinned: workspace.pinned.includes(id), dirty: dirtyIds.has(id) }] : [];
   });
-  const editedLabel =
-    shownNote && settings.showNoteInfo
-      ? new Date(shownNote.updatedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-      : undefined;
+
+  // Open a note in the other pane, splitting the window first when there is only one
+  const openBeside = (id: string) => {
+    if (workspace.layout === "single") dispatch({ type: "layout", layout: "cols" });
+    dispatch({ type: "open", id, target: workspace.layout === "single" ? 1 : ((1 - workspace.active) as 0 | 1) });
+  };
 
   // Create first note if none exist (only after localStorage is loaded)
   useEffect(() => {
@@ -290,6 +307,9 @@ function App() {
             onSelect={openNote}
             onClose={(id) => dispatch({ type: "close", id })}
             onNew={() => createNote(null)}
+            layout={workspace.layout}
+            onLayout={(l) => dispatch({ type: "layout", layout: l })}
+            alsoShownId={layout === "single" ? null : paneNotes[1 - focusedPane]}
           />
           <Header
             isDark={isDark}
@@ -364,11 +384,12 @@ function App() {
             renameFolder={renameFolder}
             deleteFolder={deleteFolder}
             onOpenPalette={() => setPaletteOpen(true)}
+            onOpenBeside={narrow ? undefined : openBeside}
           />
         </div>
 
-        {/* The note */}
-        <div className="flex-1 min-w-0 flex flex-col h-full relative">
+        {/* The notes: one pane, or two side by side or stacked */}
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col relative">
           {/* Zen Mode Exit Banner */}
           {zenMode && (
             <div className="fixed top-4 right-6 z-50 raku-fade">
@@ -383,56 +404,40 @@ function App() {
             </div>
           )}
 
-          {shownNote ? (
-            <>
-              {!zenMode && (
-                <PaneHeader
-                  folder={folderNameOf(shownNote.folderId)}
-                  title={shownNote.title}
-                  edited={editedLabel}
-                  pinned={workspace.pinned.includes(shownNote.id)}
-                  onTogglePin={() => dispatch({ type: "pin", id: shownNote.id })}
-                />
-              )}
-              <main
-                ref={mainRef}
-                className="flex-1 overflow-y-auto pl-1 pr-6 pb-16 cursor-text"
-                onClick={() => {
-                  // Focus editor when clicking on the main area
-                  editor?.chain().focus().run();
-                }}
-              >
-                <div
-                  style={{
-                    ["--zoom" as string]: settings.paperZoom / 100,
-                    ["--raku-line-height" as string]: settings.lineHeight,
-                    maxWidth:
-                      PAPER_WIDTHS[settings.paperWidth] === null
-                        ? "none"
-                        : `min(100%, ${(PAPER_WIDTHS[settings.paperWidth] as number) * (settings.paperZoom / 100)}px)`,
-                  }}
-                  data-gutter={zenMode ? "off" : settings.gutter}
-                  className={`w-full ${zenMode ? "mt-16" : ""}`}
-                >
-                  <div className="pl-1 pr-2 sm:pr-8 pt-8 pb-14">
-                    <EditorContent editor={editor} />
-                  </div>
-                </div>
-              </main>
-            </>
-          ) : (
-            <div className="flex-1 grid place-items-center text-center">
-              <div>
-                <p className="text-sm text-app-muted mb-3">No note is open</p>
-                <button
-                  onClick={() => createNote(null)}
-                  className="px-3 h-8 rounded-md bg-accent text-white text-sm font-medium cursor-pointer hover:bg-accent-hover transition-colors"
-                >
-                  New note
-                </button>
-              </div>
-            </div>
-          )}
+          <div className={`flex-1 min-w-0 min-h-0 flex ${layout === "rows" ? "flex-col" : "flex-row"}`}>
+            {([0, 1] as const).map((i) => {
+              if (i === 1 && layout === "single") return null;
+              const note = notes.find((n) => n.id === paneNotes[i]) ?? null;
+              return (
+                <Fragment key={i}>
+                  {i === 1 && (
+                    <Splitter
+                      orientation={layout === "cols" ? "vertical" : "horizontal"}
+                      ratio={workspace.ratio}
+                      onRatio={(ratio) => dispatch({ type: "ratio", ratio })}
+                    />
+                  )}
+                  <NotePane
+                    index={i}
+                    note={note}
+                    focused={focusedPane === i}
+                    showFocus={layout !== "single"}
+                    zen={zenMode}
+                    folderName={folderNameOf(note?.folderId)}
+                    pinned={!!note && workspace.pinned.includes(note.id)}
+                    settings={settings}
+                    updateNote={updateNote}
+                    zoomBy={zoomBy}
+                    onFocus={() => layout !== "single" && dispatch({ type: "focus", pane: i })}
+                    onTogglePin={() => note && dispatch({ type: "pin", id: note.id })}
+                    onNewNote={() => createNote(null)}
+                    onState={onPaneState}
+                    style={{ flex: layout !== "single" && i === 0 ? `0 0 ${workspace.ratio * 100}%` : "1 1 0" }}
+                  />
+                </Fragment>
+              );
+            })}
+          </div>
         </div>
       </div>
 

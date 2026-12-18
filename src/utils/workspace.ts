@@ -119,8 +119,10 @@ export function workspaceReducer(w: Workspace, a: WorkspaceAction): Workspace {
     case "ratio":
       return Number.isFinite(a.ratio) ? { ...w, ratio: clampRatio(a.ratio) } : w;
 
-    case "focus":
-      return { ...w, active: w.layout === "single" ? 0 : a.pane };
+    case "focus": {
+      const active = w.layout === "single" ? 0 : a.pane;
+      return active === w.active ? w : { ...w, active };
+    }
 
     case "replace":
       return a.workspace;

@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { NotePane, type PaneState } from "./NotePane";
+import type { Note } from "../../hooks/useNotes";
+import { DEFAULT_SETTINGS, type Settings } from "../../utils/settings";
+
+afterEach(cleanup);
+
+const note: Note = {
+  id: "a",
+  title: "Deploy checklist",
+  content: JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "hello pane" }] }] }),
+  createdAt: 1,
+  updatedAt: 1_700_000_000_000,
+  folderId: null,
+};
+
+const setup = (over: Partial<React.ComponentProps<typeof NotePane>> = {}, settings: Settings = DEFAULT_SETTINGS) => {
+  const onState = vi.fn<(index: 0 | 1, state: PaneState | null) => void>();
+  const props = {
+    index: 0 as const,
+    note: note as Note | null,
+    focused: true,
+    showFocus: false,
+    zen: false,
+    folderName: "Work",
+    pinned: false,
+    settings,
+    updateNote: vi.fn().mockResolvedValue(true),
+    zoomBy: vi.fn(),
+    onFocus: vi.fn(),
+    onTogglePin: vi.fn(),
+    onNewNote: vi.fn(),
+    onState,
+    ...over,
+  };
+  const view = render(<NotePane {...props} />);
+  return { ...props, onState, ...view };
+};
+
+describe("NotePane", () => {
+  it("shows the note in an editor, under a header with its place", async () => {
+    setup();
+    await waitFor(() => expect(screen.getByText("hello pane")).toBeTruthy());
+    expect(screen.getByRole("navigation", { name: "Location" }).textContent).toContain("Deploy checklist");
+    expect(screen.getByRole("region", { name: "Note: Deploy checklist" })).toBeTruthy();
+  });
+
+  it("tells the app about its editor, and that it is gone when it closes", async () => {
+    const { onState, unmount } = setup({ index: 1 });
+    await waitFor(() => {
+      const states = onState.mock.calls.map((c) => c[1] as PaneState | null);
+      expect(states.some((s) => s?.editor)).toBe(true);
+    });
+    expect(onState.mock.calls[0][0]).toBe(1);
+    unmount();
+    expect(onState.mock.calls[onState.mock.calls.length - 1]).toEqual([1, null]);
+  });
+
+  it("asks to be the focused pane when it is clicked", () => {
+    const { onFocus } = setup();
+    fireEvent.mouseDown(screen.getByRole("region"));
+    expect(onFocus).toHaveBeenCalled();
+  });
+
+  it("zooms with Ctrl and the wheel, and ignores the wheel on its own", async () => {
+    const { zoomBy } = setup();
+    const main = screen.getByRole("main");
+    fireEvent.wheel(main, { deltaY: -100 });
+    expect(zoomBy).not.toHaveBeenCalled();
+    fireEvent.wheel(main, { deltaY: -100, ctrlKey: true });
+    expect(zoomBy).toHaveBeenCalledWith(5);
+  });
+
+  it("pins and unpins from the header", () => {
+    const { onTogglePin } = setup({ pinned: true });
+    fireEvent.click(screen.getByRole("button", { name: "Unpin tab" }));
+    expect(onTogglePin).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks itself only when there are two panes and it has the caret", () => {
+    const { container, rerender, ...rest } = setup({ showFocus: true, focused: true });
+    expect(container.querySelector("[data-focused]")).not.toBeNull();
+    rerender(<NotePane {...rest} showFocus focused={false} />);
+    expect(container.querySelector("[data-focused]")).toBeNull();
+  });
+
+  it("passes the gutter setting on to the editor, and turns it off in Zen mode", () => {
+    const { container, rerender, ...rest } = setup({}, { ...DEFAULT_SETTINGS, gutter: "dashes" });
+    expect(container.querySelector("[data-gutter]")?.getAttribute("data-gutter")).toBe("dashes");
+    rerender(<NotePane {...rest} zen />);
+    expect(container.querySelector("[data-gutter]")?.getAttribute("data-gutter")).toBe("off");
+    expect(screen.queryByRole("navigation", { name: "Location" })).toBeNull();
+  });
+
+  it("offers a new note when it has nothing to show", () => {
+    const { onNewNote } = setup({ note: null });
+    expect(screen.getByText("No note is open")).toBeTruthy();
+    expect(screen.queryByRole("main")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "New note" }));
+    expect(onNewNote).toHaveBeenCalledTimes(1);
+  });
+});

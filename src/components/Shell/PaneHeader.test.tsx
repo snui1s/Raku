@@ -31,4 +31,11 @@ describe("PaneHeader", () => {
     rerender(<PaneHeader folder="Inbox" title="Note" pinned onTogglePin={onTogglePin} />);
     expect(screen.getByRole("button", { name: "Unpin tab" })).toBeTruthy();
   });
+
+  it("marks the pane that has the caret", () => {
+    const { container, rerender } = render(<PaneHeader folder="Inbox" title="Note" pinned={false} onTogglePin={() => {}} />);
+    expect(container.querySelector("[data-focused]")).toBeNull();
+    rerender(<PaneHeader folder="Inbox" title="Note" pinned={false} onTogglePin={() => {}} focused />);
+    expect(container.querySelector("[data-focused]")).not.toBeNull();
+  });
 });
