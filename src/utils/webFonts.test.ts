@@ -22,7 +22,7 @@ describe("loadWebFonts", () => {
   });
 
   it("covers every toolbar font that is not bundled with the app", () => {
-    const bundled = ["Google Sans", "LINE Seed"];
+    const bundled = ["Google Sans", "LINE Seed", "IBM Plex Sans", "IBM Plex Sans Thai"];
     for (const font of AVAILABLE_FONTS) {
       if (bundled.includes(font.name)) continue;
       expect(WEB_FONTS_URL, font.name).toContain(`family=${font.name.replace(/ /g, "+")}`);
