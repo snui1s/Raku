@@ -394,7 +394,6 @@ body {
   border: 1px solid var(--raku-border);
   border-radius: 8px;
   padding: 1rem;
-  overflow-x: auto;
   font-family: "Fira Code", "JetBrains Mono", monospace;
   font-size: 0.875rem;
   line-height: 1.5;
@@ -402,6 +401,8 @@ body {
 }
 
 .ProseMirror pre code {
+  display: block;
+  overflow-x: auto;
   background: none;
   padding: 0;
   color: var(--raku-text);
@@ -608,3 +609,50 @@ svg.lucide {
 *::-webkit-scrollbar-thumb:active {
   background-color: var(--scroll-thumb-hover);
 }
+
+/* ============================================
+   LINE GUTTER
+   Like the line numbers of a code editor: one marker per top-level block, its number or a dash,
+   and the block that holds the caret stands out. The setting is data-gutter on the editor's wrapper.
+   It uses ::after because the empty-note placeholder already uses ::before.
+   ============================================ */
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror {
+  counter-reset: raku-line;
+  padding-left: 3.5rem;
+}
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > * {
+  position: relative;
+  counter-increment: raku-line;
+}
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > *::after {
+  content: counter(raku-line);
+  position: absolute;
+  left: -3.5rem;
+  top: 0;
+  width: 2.5rem;
+  text-align: right;
+  font: 400 calc(12px * var(--zoom, 1)) / calc(var(--raku-line-height, 1.85) * 17px * var(--zoom, 1))
+    ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--raku-text-muted);
+  opacity: 0.55;
+  user-select: none;
+  pointer-events: none;
+}
+[data-gutter="dashes"] .ProseMirror > *::after {
+  content: "\2013";
+}
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > .raku-current-line::after {
+  color: var(--raku-text);
+  opacity: 1;
+}
+/* A heading's first line is taller than a paragraph's, so its marker follows that height */
+/* A code block starts its text below its padding */
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > pre::after { top: 1rem; line-height: calc(1.5 * 0.875rem); }
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > h1::after { line-height: calc(1.3 * 1.88 * 17px * var(--zoom, 1)); }
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > h2::after { line-height: calc(1.3 * 1.41 * 17px * var(--zoom, 1)); }
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > h3::after { line-height: calc(1.3 * 1.18 * 17px * var(--zoom, 1)); }
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > h4::after { line-height: calc(1.3 * 1.035 * 17px * var(--zoom, 1)); }

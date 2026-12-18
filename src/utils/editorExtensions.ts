@@ -13,6 +13,33 @@ import Highlight from "@tiptap/extension-highlight";
 import { TextStyle } from "@tiptap/extension-text-style";
 import FontFamily from "@tiptap/extension-font-family";
 import Color from "@tiptap/extension-color";
+import { Plugin } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+
+export const CURRENT_LINE_CLASS = "raku-current-line";
+
+// Marks the top-level block that holds the caret, so the line gutter can show which line it is on.
+export const CurrentLine = Extension.create({
+  name: "currentLine",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          decorations(state) {
+            const { $from } = state.selection;
+            // With a whole top-level node selected (a rule, an image) the caret sits between blocks
+            const node = $from.depth < 1 ? $from.nodeAfter : $from.node(1);
+            if (!node) return null;
+            const from = $from.depth < 1 ? $from.pos : $from.before(1);
+            return DecorationSet.create(state.doc, [
+              Decoration.node(from, from + node.nodeSize, { class: CURRENT_LINE_CLASS }),
+            ]);
+          },
+        },
+      }),
+    ];
+  },
+});
 
 // Extension set shared by the app and the toolbar tests (no Tauri/React imports here).
 export function createEditorExtensions(imageNodeView?: NodeViewRenderer) {
@@ -25,6 +52,7 @@ export function createEditorExtensions(imageNodeView?: NodeViewRenderer) {
       underline: false,
     }),
     ListItem,
+    CurrentLine,
     Dropcursor.configure({
       color: "var(--color-accent)", // Dynamic accent color
       width: 2,

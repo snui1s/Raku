@@ -396,7 +396,7 @@ function App() {
               )}
               <main
                 ref={mainRef}
-                className="flex-1 overflow-y-auto px-6 pb-16 cursor-text"
+                className="flex-1 overflow-y-auto pl-1 pr-6 pb-16 cursor-text"
                 onClick={() => {
                   // Focus editor when clicking on the main area
                   editor?.chain().focus().run();
@@ -411,9 +411,10 @@ function App() {
                         ? "none"
                         : `min(100%, ${(PAPER_WIDTHS[settings.paperWidth] as number) * (settings.paperZoom / 100)}px)`,
                   }}
-                  className={`mx-auto w-full ${zenMode ? "mt-16" : ""}`}
+                  data-gutter={zenMode ? "off" : settings.gutter}
+                  className={`w-full ${zenMode ? "mt-16" : ""}`}
                 >
-                  <div className="px-2 sm:px-8 pt-8 pb-14">
+                  <div className="pl-1 pr-2 sm:pr-8 pt-8 pb-14">
                     <EditorContent editor={editor} />
                   </div>
                 </div>

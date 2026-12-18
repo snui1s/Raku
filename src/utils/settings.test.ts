@@ -41,6 +41,18 @@ describe("sanitizeSettings", () => {
     expect(s.showNoteInfo).toBe(false);
   });
 
+  it("shows line numbers by default, and keeps a valid gutter", () => {
+    expect(DEFAULT_SETTINGS.gutter).toBe("numbers");
+    expect(sanitizeSettings({ gutter: "dashes" }).gutter).toBe("dashes");
+    expect(sanitizeSettings({ gutter: "off" }).gutter).toBe("off");
+  });
+
+  it("repairs a gutter that is not one of the choices", () => {
+    for (const bad of ["dots", 3, null, undefined, true]) {
+      expect(sanitizeSettings({ gutter: bad }).gutter).toBe(DEFAULT_SETTINGS.gutter);
+    }
+  });
+
   it("rejects NaN zoom", () => {
     expect(sanitizeSettings({ paperZoom: NaN }).paperZoom).toBe(100);
   });
