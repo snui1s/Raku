@@ -2,7 +2,8 @@
 export const AVAILABLE_FONTS = [
   { name: "Chakra Petch", family: "'Chakra Petch', sans-serif" },
   { name: "Google Sans", family: "'Google Sans', 'LINE Seed Sans TH', sans-serif" },
-  { name: "IBM Plex Sans Thai", family: "'IBM Plex Sans Thai', sans-serif" },
+  { name: "IBM Plex Sans", family: "'IBM Plex Sans', 'IBM Plex Sans Thai', sans-serif" },
+  { name: "IBM Plex Sans Thai", family: "'IBM Plex Sans Thai', 'IBM Plex Sans', sans-serif" },
   { name: "Inter", family: "'Inter', sans-serif" },
   { name: "Kanit", family: "'Kanit', sans-serif" },
   { name: "LINE Seed", family: "'LINE Seed Sans TH', 'LineSeed', sans-serif" },

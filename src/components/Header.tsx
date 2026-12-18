@@ -1,5 +1,4 @@
 import {
-  PanelLeft,
   Sun,
   Moon,
   Palette,
@@ -18,15 +17,14 @@ import { THEMES } from "../constants/themes";
 interface HeaderProps {
   isDark: boolean;
   setIsDark: (isDark: boolean) => void;
-  sidebarOpen: boolean;
-  setSidebarOpen: (open: boolean) => void;
   currentTheme: string;
   setCurrentTheme: (theme: string) => void;
   zenMode: boolean;
   setZenMode: (zen: boolean) => void;
   exportMenu: ReactNode;
   settingsMenu: ReactNode;
-  crumbs: string[];
+  // The formatting toolbar, shown between the save button and the controls on the right
+  toolbar: ReactNode;
   onSave: () => void;
   canSave: boolean;
   // true for a moment after a successful save
@@ -34,20 +32,18 @@ interface HeaderProps {
 }
 
 const iconBtn =
-  "w-9 h-9 flex items-center justify-center rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 text-app-muted hover:text-app-text hover:bg-app-tertiary";
+  "w-8 h-8 shrink-0 flex items-center justify-center rounded-md cursor-pointer transition-[background-color,color,transform] duration-150 active:scale-90 text-app-muted hover:text-app-text hover:bg-app-tertiary";
 
 export function Header({
   isDark,
   setIsDark,
-  sidebarOpen,
-  setSidebarOpen,
   currentTheme,
   setCurrentTheme,
   zenMode,
   setZenMode,
   exportMenu,
   settingsMenu,
-  crumbs,
+  toolbar,
   onSave,
   canSave,
   justSaved,
@@ -74,17 +70,7 @@ export function Header({
   const activeThemeObj = THEMES.find((t) => t.id === currentTheme);
 
   return (
-    <header className="h-14 shrink-0 flex items-center gap-1 px-5 relative z-50 raku-fade">
-      {/* Left: sidebar toggle + breadcrumb */}
-      {!sidebarOpen && (
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className={iconBtn}
-          title="Show Sidebar"
-        >
-          <PanelLeft size={17} />
-        </button>
-      )}
+    <header className="min-h-10 shrink-0 flex items-center gap-1 px-2 py-1 relative z-50 border-b border-app-border bg-app-main">
       <button
         onClick={onSave}
         disabled={!canSave}
@@ -92,31 +78,16 @@ export function Header({
         title={justSaved ? "Saved" : "Save (Ctrl+S)"}
         aria-label={justSaved ? "Saved" : "Save"}
       >
-        {justSaved ? <Check size={17} /> : <Save size={17} />}
+        {justSaved ? <Check size={16} /> : <Save size={16} />}
       </button>
-      <nav
-        className="ml-2 flex items-center gap-2 min-w-0 text-xs font-mono text-app-muted"
-        aria-label="Location"
-      >
-        {crumbs.map((c, i) => (
-          <span key={i} className="flex items-center gap-2 min-w-0">
-            {i > 0 && <span className="opacity-40">/</span>}
-            <span
-              className={`truncate ${
-                i === crumbs.length - 1 ? "text-app-text font-medium" : ""
-              }`}
-            >
-              {c}
-            </span>
-          </span>
-        ))}
-      </nav>
+      <div className="w-px h-5 bg-app-border mx-1" />
+      {toolbar}
 
       <div className="flex-1" />
 
       {/* Pomodoro */}
       <div
-        className={`flex items-center h-8 mr-1 rounded-full border text-xs font-mono transition-all ${
+        className={`flex items-center h-7 mx-1 rounded-md border text-xs font-mono transition-all ${
           isRunning
             ? "bg-accent border-accent text-white shadow-lg shadow-accent/30"
             : "border-app-border text-app-muted hover:border-accent"
@@ -159,7 +130,7 @@ export function Header({
           className={`${iconBtn} relative`}
           title="Theme palette"
         >
-          <Palette size={17} />
+          <Palette size={16} />
           <span
             className="absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-app-sidebar"
             style={{ backgroundColor: activeThemeObj?.accent || "#F25C54" }}
@@ -207,7 +178,7 @@ export function Header({
         className={iconBtn}
         title={isDark ? "Switch to light mode" : "Switch to dark mode"}
       >
-        {isDark ? <Sun size={17} /> : <Moon size={17} />}
+        {isDark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
 
       {exportMenu}
@@ -218,7 +189,7 @@ export function Header({
         className={`${iconBtn} ${zenMode ? "bg-accent-muted! text-accent!" : ""}`}
         title="Zen mode (Ctrl+Shift+Z)"
       >
-        <Maximize2 size={17} />
+        <Maximize2 size={16} />
       </button>
     </header>
   );

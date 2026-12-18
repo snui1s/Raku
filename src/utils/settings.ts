@@ -2,10 +2,19 @@
 
 export type PaperWidth = "narrow" | "medium" | "wide" | "full";
 
+// What the left margin of a note shows next to each line (block), like the line numbers of a code editor
+export type Gutter = "numbers" | "dashes" | "off";
+export const GUTTERS: { id: Gutter; label: string }[] = [
+  { id: "numbers", label: "Numbers" },
+  { id: "dashes", label: "Dashes" },
+  { id: "off", label: "Off" },
+];
+
 export interface Settings {
   paperZoom: number; // percent
   paperWidth: PaperWidth;
   lineHeight: number;
+  gutter: Gutter;
   spellcheck: boolean;
   showNoteInfo: boolean;
   autosaveDelay: number; // ms
@@ -44,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   paperZoom: 100,
   paperWidth: "medium",
   lineHeight: 1.85,
+  gutter: "numbers",
   spellcheck: false,
   showNoteInfo: true,
   autosaveDelay: 2000,
@@ -71,6 +81,7 @@ export function sanitizeSettings(raw: unknown): Settings {
         : d.paperZoom,
     paperWidth: oneOf(r.paperWidth, Object.keys(PAPER_WIDTHS) as PaperWidth[], d.paperWidth),
     lineHeight: oneOf(r.lineHeight, LINE_HEIGHTS.map((l) => l.value), d.lineHeight),
+    gutter: oneOf(r.gutter, GUTTERS.map((g) => g.id), d.gutter),
     spellcheck: typeof r.spellcheck === "boolean" ? r.spellcheck : d.spellcheck,
     showNoteInfo: typeof r.showNoteInfo === "boolean" ? r.showNoteInfo : d.showNoteInfo,
     autosaveDelay: oneOf(r.autosaveDelay, AUTOSAVE_DELAYS.map((a) => a.value), d.autosaveDelay),

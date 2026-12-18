@@ -5,21 +5,19 @@ import { Header } from "./Header";
 
 afterEach(cleanup);
 
-const setup = (over: { canSave?: boolean; justSaved?: boolean; sidebarOpen?: boolean } = {}) => {
+const setup = (over: { canSave?: boolean; justSaved?: boolean } = {}) => {
   const onSave = vi.fn();
   render(
     <Header
       isDark={false}
       setIsDark={vi.fn()}
-      sidebarOpen={over.sidebarOpen ?? true}
-      setSidebarOpen={vi.fn()}
       currentTheme="classic"
       setCurrentTheme={vi.fn()}
       zenMode={false}
       setZenMode={vi.fn()}
       exportMenu={null}
       settingsMenu={null}
-      crumbs={["Inbox", "My note"]}
+      toolbar={<div data-testid="toolbar" />}
       onSave={onSave}
       canSave={over.canSave ?? true}
       justSaved={over.justSaved ?? false}
@@ -54,17 +52,17 @@ describe("Header save button", () => {
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
-  it("sits on the left, before the location of the note", () => {
+  it("sits on the left, before the formatting toolbar", () => {
     setup();
     const save = screen.getByRole("button", { name: "Save" });
-    const location = screen.getByRole("navigation", { name: "Location" });
-    expect(save.compareDocumentPosition(location) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const toolbar = screen.getByTestId("toolbar");
+    expect(save.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("comes after the sidebar button when the sidebar is closed", () => {
-    setup({ sidebarOpen: false });
-    const show = screen.getByTitle("Show Sidebar");
-    const save = screen.getByRole("button", { name: "Save" });
-    expect(show.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it("shows the toolbar it is given, before the controls on the right", () => {
+    setup();
+    const toolbar = screen.getByTestId("toolbar");
+    const zen = screen.getByTitle("Zen mode (Ctrl+Shift+Z)");
+    expect(toolbar.compareDocumentPosition(zen) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
