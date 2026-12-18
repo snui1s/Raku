@@ -18,6 +18,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { canonicalLanguage, tokenize, type Token } from "./highlight";
+import { FindInNote } from "./findPlugin";
 
 export const CURRENT_LINE_CLASS = "raku-current-line";
 
@@ -92,6 +93,7 @@ export function createEditorExtensions(imageNodeView?: NodeViewRenderer, codeBlo
     }),
     ListItem,
     CurrentLine,
+    FindInNote,
     createCodeBlock(codeBlockNodeView),
     Dropcursor.configure({
       color: "var(--color-accent)", // Dynamic accent color

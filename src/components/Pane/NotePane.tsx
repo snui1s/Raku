@@ -4,6 +4,7 @@ import type { Note } from "../../hooks/useNotes";
 import { useNoteEditor } from "../../hooks/useNoteEditor";
 import { PAPER_WIDTHS, type Settings } from "../../utils/settings";
 import { PaneHeader } from "../Shell/PaneHeader";
+import { FindBar } from "../Editor/FindBar";
 
 // What the App needs to know about the editor of a pane: the toolbar, the export menu and the status bar
 // work on the focused one, and Save flushes it.
@@ -28,6 +29,8 @@ interface NotePaneProps {
   onTogglePin: () => void;
   onNewNote: () => void;
   onState: (index: 0 | 1, state: PaneState | null) => void;
+  findOpen?: boolean; // show the search box of this pane (Ctrl+F)
+  onCloseFind?: () => void;
   style?: CSSProperties;
 }
 
@@ -47,6 +50,8 @@ export function NotePane({
   onTogglePin,
   onNewNote,
   onState,
+  findOpen = false,
+  onCloseFind,
   style,
 }: NotePaneProps) {
   const { editor, dirty, flush } = useNoteEditor(note, {
@@ -111,6 +116,7 @@ export function NotePane({
               focused={showFocus && focused}
             />
           )}
+          {findOpen && <FindBar editor={editor} onClose={() => onCloseFind?.()} />}
           <main
             ref={main}
             className="flex-1 overflow-y-auto pl-1 pr-6 pb-16 cursor-text"

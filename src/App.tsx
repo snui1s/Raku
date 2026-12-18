@@ -162,6 +162,19 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomBy, resetZoom]);
 
+  // Ctrl+F: search the note that has the caret
+  const [findPane, setFindPane] = useState<0 | 1 | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+        e.preventDefault(); // not the webview's own find
+        setFindPane(focusedPane);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusedPane]);
+
   // Ctrl+\ : one pane, side by side, stacked
   useEffect(() => {
     const next: Record<Layout, Layout> = { single: "cols", cols: "rows", rows: "single" };
@@ -432,6 +445,8 @@ function App() {
                     onTogglePin={() => note && dispatch({ type: "pin", id: note.id })}
                     onNewNote={() => createNote(null)}
                     onState={onPaneState}
+                    findOpen={findPane !== null && (layout === "single" ? 0 : findPane) === i}
+                    onCloseFind={() => setFindPane(null)}
                     style={{ flex: layout !== "single" && i === 0 ? `0 0 ${workspace.ratio * 100}%` : "1 1 0" }}
                   />
                 </Fragment>

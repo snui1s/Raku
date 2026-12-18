@@ -824,3 +824,14 @@ svg.lucide {
 .tk-num { color: var(--raku-tk-num); }
 .tk-var { color: var(--raku-tk-var); }
 .tk-comment { color: var(--raku-text-muted); }
+
+/* Find in note: every match, and the current one */
+.raku-find {
+  background-color: color-mix(in srgb, var(--raku-accent) 30%, transparent);
+  border-radius: 2px;
+}
+.raku-find-current {
+  background-color: var(--raku-accent);
+  color: var(--raku-bg);
+}
+.raku-find-current * { color: inherit; }

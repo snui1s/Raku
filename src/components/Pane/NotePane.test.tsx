@@ -101,4 +101,20 @@ describe("NotePane", () => {
     fireEvent.click(screen.getByRole("button", { name: "New note" }));
     expect(onNewNote).toHaveBeenCalledTimes(1);
   });
+
+  it("shows the search box when asked, and closes it through its handler", () => {
+    const onCloseFind = vi.fn();
+    setup({ findOpen: true, onCloseFind });
+    expect(screen.getByRole("search")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close find" }));
+    expect(onCloseFind).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no search box by default, and none without a note", () => {
+    setup();
+    expect(screen.queryByRole("search")).toBeNull();
+    cleanup();
+    setup({ note: null, findOpen: true });
+    expect(screen.queryByRole("search")).toBeNull();
+  });
 });
