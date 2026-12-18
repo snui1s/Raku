@@ -21,7 +21,8 @@ export type WorkspaceAction =
   | { type: "layout"; layout: Layout }
   | { type: "swap" }
   | { type: "ratio"; ratio: number }
-  | { type: "focus"; pane: 0 | 1 };
+  | { type: "focus"; pane: 0 | 1 }
+  | { type: "replace"; workspace: Workspace }; // used once the notes have loaded
 
 export const WORKSPACE_KEY = "raku-workspace";
 export const RATIO_MIN = 0.2;
@@ -49,6 +50,16 @@ export const orderedTabs = (w: Workspace): string[] => [
 const pickFree = (w: Workspace, other: PaneNote): PaneNote =>
   orderedTabs(w).find((t) => t !== other) ?? null;
 
+// The tab nearest to where a closed tab was, the one after it first, like a browser does.
+// `at` is the index the closed tab had in the display order.
+const pickNear = (w: Workspace, at: number, other: PaneNote): PaneNote => {
+  const order = orderedTabs(w);
+  const distance = (i: number) => (i >= at ? i - at : at - i - 0.5);
+  const candidates = order.map((id, i) => ({ id, d: distance(i) })).filter((c) => c.id !== other);
+  candidates.sort((a, b) => a.d - b.d);
+  return candidates[0]?.id ?? null;
+};
+
 export function workspaceReducer(w: Workspace, a: WorkspaceAction): Workspace {
   switch (a.type) {
     case "open": {
@@ -70,6 +81,7 @@ export function workspaceReducer(w: Workspace, a: WorkspaceAction): Workspace {
 
     case "close": {
       if (!w.tabs.includes(a.id) && !w.panes.includes(a.id)) return w;
+      const at = orderedTabs(w).indexOf(a.id);
       const next: Workspace = {
         ...w,
         tabs: w.tabs.filter((t) => t !== a.id),
@@ -77,7 +89,7 @@ export function workspaceReducer(w: Workspace, a: WorkspaceAction): Workspace {
       };
       const panes: [PaneNote, PaneNote] = [w.panes[0], w.panes[1]];
       for (const i of [0, 1] as const) {
-        if (panes[i] === a.id) panes[i] = pickFree(next, panes[1 - i] === a.id ? null : panes[1 - i]);
+        if (panes[i] === a.id) panes[i] = pickNear(next, Math.max(at, 0), panes[1 - i] === a.id ? null : panes[1 - i]);
       }
       // The pane that was refilled must not duplicate the other one
       if (panes[0] !== null && panes[0] === panes[1]) panes[1] = null;
@@ -109,6 +121,9 @@ export function workspaceReducer(w: Workspace, a: WorkspaceAction): Workspace {
 
     case "focus":
       return { ...w, active: w.layout === "single" ? 0 : a.pane };
+
+    case "replace":
+      return a.workspace;
   }
 }
 

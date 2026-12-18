@@ -75,6 +75,16 @@ describe("close", () => {
     expect(w.panes).toEqual(["c", "b"]);
   });
 
+  it("picks the tab after the closed one, like a browser", () => {
+    const w = reduce(base({ tabs: ["a", "b", "c", "d"], panes: ["b", "a"], active: 0 }), { type: "close", id: "b" });
+    expect(w.panes[0]).toBe("c");
+  });
+
+  it("picks the tab before it when the closed one was last", () => {
+    const w = reduce(base({ tabs: ["a", "b", "c", "d"], panes: ["d", "a"], active: 0 }), { type: "close", id: "d" });
+    expect(w.panes[0]).toBe("c");
+  });
+
   it("leaves the pane empty when no other tab is free", () => {
     const w = reduce(base({ tabs: ["a", "b"] }), { type: "close", id: "a" });
     expect(w.panes).toEqual([null, "b"]);
@@ -148,6 +158,13 @@ describe("layout", () => {
   it("only focuses a pane that is on screen", () => {
     expect(reduce(base(), { type: "focus", pane: 1 }).active).toBe(1);
     expect(reduce(base({ layout: "single" }), { type: "focus", pane: 1 }).active).toBe(0);
+  });
+});
+
+describe("replace", () => {
+  it("swaps in a whole workspace", () => {
+    const next = base({ tabs: ["z"], panes: ["z", null], layout: "single" });
+    expect(reduce(base(), { type: "replace", workspace: next })).toBe(next);
   });
 });
 
