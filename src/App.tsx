@@ -17,7 +17,7 @@ import { PAPER_WIDTHS, ZOOM_STEP } from "./utils/settings";
 
 // Hooks
 import { useAppUpdate } from "./hooks/useAppUpdate";
-import { useEditorConfig } from "./hooks/useEditorConfig";
+import { flushAllEditors, useNoteEditor } from "./hooks/useNoteEditor";
 
 function App() {
   // Theme state
@@ -67,9 +67,6 @@ function App() {
   // Auto-Update state
   const { updateAvailable, isUpdating, setUpdateAvailable } = useAppUpdate();
 
-  // Editor Configuration
-  const editor = useEditorConfig();
-
   // Notes management
   const {
     notes,
@@ -94,6 +91,13 @@ function App() {
 
   // Settings + paper zoom
   const { settings, update, zoomBy, resetZoom, reset } = useSettings();
+
+  // One editor for the open note. It loads the note, autosaves and flushes by itself.
+  const { editor, flush } = useNoteEditor(activeNote, {
+    updateNote,
+    delay: settings.autosaveDelay,
+    spellcheck: settings.spellcheck,
+  });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [zoomHint, setZoomHint] = useState<number | null>(null);
   const zoomHintTimer = useRef<number | null>(null);
@@ -133,10 +137,6 @@ function App() {
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomBy, isLoaded]);
 
-  useEffect(() => {
-    editor?.view.dom.setAttribute("spellcheck", String(settings.spellcheck));
-  }, [editor, settings.spellcheck]);
-
   // Ctrl + / Ctrl - / Ctrl 0
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -172,43 +172,18 @@ function App() {
   const folderNameOf = (id?: string | null) =>
     folders.find((f) => f.id === id)?.name ?? "Inbox";
 
-  // Auto-save with debounce
-  const saveTimeoutRef = useRef<number | null>(null);
-
-  const handleEditorUpdate = useCallback(() => {
-    if (!editor || !activeNoteId) return;
-
-    // Clear previous timeout
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    // Debounce save - 2 seconds after last keystroke
-    saveTimeoutRef.current = window.setTimeout(() => {
-      const content = JSON.stringify(editor.getJSON());
-      updateNote(activeNoteId, content);
-    }, settings.autosaveDelay);
-  }, [editor, activeNoteId, updateNote, settings.autosaveDelay]);
-
   // Manual save (button and Ctrl+S): skips the autosave wait and shows a check for a moment
   const [justSaved, setJustSaved] = useState(false);
   const justSavedTimeoutRef = useRef<number | null>(null);
 
   const saveNow = useCallback(async () => {
-    if (!editor || !activeNoteId) return;
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = null;
-    }
-
-    const saved = await updateNote(activeNoteId, JSON.stringify(editor.getJSON()));
-    if (!saved) return;
+    if (!activeNoteId) return;
+    if (!(await flush())) return;
 
     setJustSaved(true);
     if (justSavedTimeoutRef.current) clearTimeout(justSavedTimeoutRef.current);
     justSavedTimeoutRef.current = window.setTimeout(() => setJustSaved(false), 1500);
-  }, [editor, activeNoteId, updateNote]);
+  }, [activeNoteId, flush]);
 
   useEffect(() => {
     return () => {
@@ -227,57 +202,17 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [saveNow]);
 
-  // Attach editor update listener
-  useEffect(() => {
-    if (editor) {
-      editor.on("update", handleEditorUpdate);
-      return () => {
-        editor.off("update", handleEditorUpdate);
-      };
-    }
-  }, [editor, handleEditorUpdate]);
-
-  // FIX: Save Immediately on Window Close (beforeunload)
+  // Save every open editor when the window closes
   useEffect(() => {
     const handleBeforeUnload = () => {
-      if (activeNoteId && editor) {
-        // Force synchronous update (or best effort async)
-        const content = JSON.stringify(editor.getJSON());
-        updateNote(activeNoteId, content);
-      }
+      void flushAllEditors();
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [activeNoteId, editor, updateNote]);
+  }, []);
 
-  // FIX: Save Immediately on Note Switch
-  const handleSelectNote = (id: string) => {
-    if (activeNoteId && editor) {
-      // Flush pending changes before switching
-      updateNote(activeNoteId, JSON.stringify(editor.getJSON()));
-    }
-    selectNote(id);
-  };
-
-  // Load note content when switching notes
-  useEffect(() => {
-    if (editor && activeNote) {
-      try {
-        const content = activeNote.content
-          ? JSON.parse(activeNote.content)
-          : { type: "doc", content: [] };
-
-        // Only set content if it's different to prevent loop?
-        // Tiptap handles this well usually, but rigorous check is safer.
-        // For now, just set it.
-        editor.commands.setContent(content);
-      } catch {
-        editor.commands.setContent("");
-      }
-    } else if (editor && !activeNote) {
-      editor.commands.setContent("");
-    }
-  }, [editor, activeNoteId]); // Only trigger on activeNoteId change
+  // Switching notes saves the pending edit of the note being left (see useNoteEditor)
+  const handleSelectNote = selectNote;
 
   // Create first note if none exist (only after localStorage is loaded)
   useEffect(() => {

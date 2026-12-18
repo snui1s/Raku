@@ -4,7 +4,7 @@ import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ResizableImage } from "../components/ResizableImage";
 import { saveImage } from "../utils/imageUtils";
 
-export function useEditorConfig() {
+export function useEditorConfig(options: { autofocus?: boolean } = {}) {
   const editor = useEditor({
     extensions: createEditorExtensions(ReactNodeViewRenderer(ResizableImage)),
     content: "",
@@ -82,7 +82,7 @@ export function useEditorConfig() {
         return false;
       },
     },
-    autofocus: true,
+    autofocus: options.autofocus ?? true,
   });
 
   return editor;
