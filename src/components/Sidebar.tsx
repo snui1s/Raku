@@ -13,7 +13,6 @@ import {
   FileText,
 } from "lucide-react";
 import { Note, Folder } from "../hooks/useNotes";
-import logo from "../assets/logo.svg";
 
 interface SidebarProps {
   notes: Note[];
@@ -51,10 +50,10 @@ const formatNoteDate = (ts: number) => {
 };
 
 const smallBtn =
-  "p-1 rounded-md transition-all text-app-muted hover:text-accent hover:bg-app-tertiary";
+  "p-1 rounded transition-all text-app-muted hover:text-accent hover:bg-app-main";
 
 const sectionLabel =
-  "px-3 pt-3 pb-1.5 text-[0.625rem] font-bold uppercase tracking-widest text-app-muted";
+  "px-3 pt-3 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted";
 
 export function Sidebar({
   notes,
@@ -261,14 +260,14 @@ export function Sidebar({
             if (suppressClickRef.current) return;
             handleSelectNote(note.id);
           }}
-          className={`flex-1 min-w-0 text-left px-3 py-2 rounded-xl text-sm transition-all flex items-center gap-1.5 ${
+          className={`flex-1 min-w-0 text-left pl-3 pr-2 h-7 rounded text-[0.8125rem] transition-colors flex items-center gap-1.5 ${
             isDragged
               ? "opacity-40 outline outline-1 outline-dashed outline-app-border "
               : ""
           }${
             active
-              ? "bg-app-main text-accent font-semibold ring-1 ring-app-border shadow-sm"
-              : "text-app-muted hover:bg-app-main/60 hover:text-app-text"
+              ? "bg-accent/15 text-app-text font-medium shadow-[inset_2px_0_0_var(--color-accent)]"
+              : "text-app-text hover:bg-app-tertiary"
           }`}
         >
           {note.isPinned && (
@@ -297,16 +296,16 @@ export function Sidebar({
               className="w-full bg-transparent border-b outline-none border-accent text-app-text"
             />
           ) : (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">{note.title || "Untitled"}</span>
-              <span className="block truncate text-[0.71875rem] font-normal text-app-muted">
+            <>
+              <span className="min-w-0 flex-1 truncate">{note.title || "Untitled"}</span>
+              <span className="shrink-0 font-mono text-[0.65625rem] font-normal text-app-muted group-hover:opacity-0">
                 {formatNoteDate(note.updatedAt)}
               </span>
-            </span>
+            </>
           )}
         </button>
 
-        <div className="absolute right-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 in-[.raku-dragging]:hidden bg-app-sidebar/90 backdrop-blur rounded-lg px-0.5">
+        <div className="absolute right-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 in-[.raku-dragging]:hidden bg-app-sidebar rounded px-0.5">
           <button
             onClick={() => togglePinNote(note.id)}
             className={smallBtn}
@@ -380,56 +379,38 @@ export function Sidebar({
   };
 
   return (
-    <aside className="w-[18.125rem] shrink-0 min-h-0 flex flex-col border-r transition-colors duration-200 bg-app-sidebar border-app-border">
-      {/* Brand */}
-      <div className="px-5 pt-5 pb-3 flex items-center gap-3">
-        <img
-          src={logo}
-          alt="Raku"
-          className="w-9 h-9 rounded-full transition-transform duration-500 hover:rotate-[-8deg] hover:scale-110"
-          draggable={false}
-        />
-
-        <button
-          onClick={() => setSidebarOpen(false)}
-          className={`${smallBtn} ml-auto`}
-          title="Hide sidebar"
-        >
-          <PanelLeftClose size={16} />
-        </button>
-      </div>
-
-      {/* Actions */}
-      <div className="px-4 pb-2 grid grid-cols-[1fr_auto] gap-2">
-        <button
-          onClick={() => createNote(null)}
-          className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-app-text text-app-main text-sm font-medium transition-transform hover:-translate-y-px"
-        >
-          <Plus size={16} /> New note
+    <aside className="w-full shrink-0 min-h-0 flex flex-col border-r transition-colors duration-200 bg-app-sidebar border-app-border" aria-label="Notes">
+      {/* Header */}
+      <div className="h-8 shrink-0 pl-3 pr-1.5 flex items-center gap-0.5">
+        <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted">Notes</span>
+        <span className="flex-1" />
+        <button onClick={() => createNote(null)} className={smallBtn} title="New note" aria-label="New note">
+          <Plus size={14} />
         </button>
         <button
           onClick={() => setAddingFolder(true)}
-          className="w-11 flex items-center justify-center rounded-xl border border-app-border bg-app-main text-app-muted transition-all hover:text-accent hover:border-accent"
+          className={smallBtn}
           title="New folder"
           aria-label="New folder"
         >
-          <FolderPlus size={16} />
+          <FolderPlus size={14} />
+        </button>
+        <button onClick={() => setSidebarOpen(false)} className={smallBtn} title="Hide sidebar" aria-label="Hide sidebar">
+          <PanelLeftClose size={14} />
         </button>
       </div>
       <button
         onClick={onOpenPalette}
-        className="mx-4 mb-2 flex items-center gap-2.5 px-3 py-2 rounded-xl border border-app-border bg-app-main text-app-muted text-[0.8125rem] hover:border-app-muted transition-colors"
+        className="mx-2 mb-1.5 flex items-center gap-2 px-2.5 h-7 rounded border border-app-border bg-app-main text-app-muted text-xs hover:border-app-muted transition-colors"
       >
-        <Search size={14} />
+        <Search size={12} />
         Search or jump to
-        <kbd className="ml-auto text-[0.625rem] font-mono px-1.5 py-0.5 rounded border border-app-border">
-          Ctrl K
-        </kbd>
+        <kbd className="ml-auto text-[0.625rem] font-mono px-1 rounded border border-app-border">Ctrl K</kbd>
       </button>
 
       {/* List */}
       <div
-        className={`flex-1 overflow-y-auto px-3 pb-3 space-y-1 ${
+        className={`flex-1 overflow-y-auto px-1.5 pb-3 space-y-0.5 ${
           drag ? "[&_button]:pointer-events-none" : ""
         }`}
       >
@@ -457,7 +438,7 @@ export function Sidebar({
                 }
               }}
               placeholder="Folder name"
-              className="w-full mb-1 px-3 py-2 rounded-xl text-sm bg-app-main text-app-text border-[1.5px] border-accent outline-none"
+              className="w-full mb-1 px-2.5 h-7 rounded text-[0.8125rem] bg-app-main text-app-text border border-accent outline-none"
             />
           )}
 
@@ -477,14 +458,14 @@ export function Sidebar({
               <div
                 key={folder.id}
                 data-drop={folder.id}
-                className={`mb-0.5 rounded-xl transition-[background-color,outline-color] duration-150 ${zoneClass(folder.id)}`}
+                className={`mb-0.5 rounded transition-[background-color,outline-color] duration-150 ${zoneClass(folder.id)}`}
               >
                 <div className="group relative flex items-center">
                   <button
                     onClick={() =>
                       setOpenFolders((p) => ({ ...p, [folder.id]: !open }))
                     }
-                    className="flex-1 min-w-0 flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-app-text hover:bg-app-main/60 transition-colors"
+                    className="flex-1 min-w-0 flex items-center gap-2 px-2.5 h-7 rounded text-[0.8125rem] font-semibold text-app-text hover:bg-app-tertiary transition-colors"
                     aria-expanded={open}
                   >
                     <ChevronRight
@@ -577,7 +558,7 @@ export function Sidebar({
                   className="grid transition-[grid-template-rows] duration-300 ease-out"
                   style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
                 >
-                  <div className="overflow-hidden pl-4">
+                  <div className="overflow-hidden pl-3">
                     {items.length === 0 ? (
                       <p className="px-3 py-1.5 text-xs text-app-muted">
                         Empty folder
@@ -597,7 +578,7 @@ export function Sidebar({
         {(inboxNotes.length > 0 || drag) && (
           <section
             data-drop="inbox"
-            className={`rounded-xl transition-[background-color,outline-color] duration-150 ${zoneClass("inbox")}`}
+            className={`rounded transition-[background-color,outline-color] duration-150 ${zoneClass("inbox")}`}
           >
             <div className={sectionLabel}>Inbox</div>
             <div className="space-y-0.5 min-h-8">

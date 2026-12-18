@@ -102,10 +102,10 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
   if (!isVisible) {
     return (
       // In the layout, in the same slot as the toolbar, so it never covers the paper
-      <div className="flex justify-center px-6 pt-1 pb-2 relative z-20 raku-fade">
+      <div className="flex items-center relative z-20">
         <button
           onClick={() => setIsVisible(true)}
-          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs text-app-muted transition-colors hover:bg-app-tertiary hover:text-accent"
+          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-app-muted transition-colors hover:bg-app-tertiary hover:text-accent"
           title="Show Toolbar (Ctrl+Shift+T)"
         >
           <Eye size={14} />
@@ -116,7 +116,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
   }
 
   return (
-    <div className="flex justify-center px-6 pt-1 pb-4 relative z-20 raku-fade">
+    <div className="flex items-center min-w-0 relative z-20">
       <div
         ref={toolbarRef}
         // Keep focus and the text selection in the editor while using the toolbar
@@ -124,7 +124,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
           if ((e.target as HTMLElement).closest('input[type="color"]')) return;
           e.preventDefault();
         }}
-        className="flex flex-wrap items-center justify-center gap-0.5 p-1.5 rounded-2xl backdrop-blur-xl border border-app-border bg-app-toolbar shadow-xl shadow-black/10 transition-colors duration-200"
+        className="flex flex-wrap items-center gap-0.5"
       >
         {/* Undo / Redo */}
         <button
@@ -133,7 +133,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             editor?.chain().focus().undo().run();
           }}
           disabled={!editor?.can().undo()}
-          className="p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 disabled:opacity-30 text-app-muted hover:bg-app-tertiary hover:text-app-text"
+          className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 disabled:opacity-30 text-app-muted hover:bg-app-tertiary hover:text-app-text"
           title="Undo"
         >
           <Undo2 size={16} />
@@ -144,7 +144,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             editor?.chain().focus().redo().run();
           }}
           disabled={!editor?.can().redo()}
-          className="p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 disabled:opacity-30 text-app-muted hover:bg-app-tertiary hover:text-app-text"
+          className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 disabled:opacity-30 text-app-muted hover:bg-app-tertiary hover:text-app-text"
           title="Redo"
         >
           <Redo2 size={16} />
@@ -160,7 +160,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               closeAllDropdowns();
               setFontFamilyOpen(next);
             }}
-            className="p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-1 text-app-muted hover:bg-app-tertiary hover:text-app-text"
+            className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-1 text-app-muted hover:bg-app-tertiary hover:text-app-text"
             title="Font Family"
           >
             <Type size={16} />
@@ -203,7 +203,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               closeAllDropdowns();
               setFontSizeOpen(next);
             }}
-            className="p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-1 text-app-muted hover:bg-app-tertiary hover:text-app-text"
+            className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-1 text-app-muted hover:bg-app-tertiary hover:text-app-text"
             title="Font Size"
           >
             <ALargeSmall size={16} />
@@ -385,7 +385,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleBlockquote().run();
           }}
-          className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 ${
+          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
             editor?.isActive("blockquote")
               ? "bg-accent-muted text-accent font-semibold"
               : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
@@ -399,7 +399,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleCodeBlock().run();
           }}
-          className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 ${
+          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
             editor?.isActive("codeBlock")
               ? "bg-accent-muted text-accent font-semibold"
               : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
@@ -419,7 +419,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               closeAllDropdowns();
               setHighlightOpen(next);
             }}
-            className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-0.5 ${
+            className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-0.5 ${
               editor.isActive("highlight")
                 ? "bg-accent-muted text-accent font-semibold"
                 : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
@@ -432,7 +432,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
 
           {highlightOpen && (
             <div
-              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-2 rounded-xl shadow-2xl z-50 flex gap-1.5 bg-app-dropdown border-app-border text-app-text border raku-pop"
+              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-1.5 rounded-md shadow-2xl z-50 flex gap-1.5 bg-app-dropdown border-app-border text-app-text border raku-pop"
             >
               {/* Unset Button */}
               <button
@@ -485,7 +485,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               closeAllDropdowns();
               setTextColorOpen(next);
             }}
-            className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-0.5 ${
+            className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-0.5 ${
               editor.getAttributes("textStyle").color
                 ? "text-accent font-semibold"
                 : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
@@ -498,7 +498,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
 
           {textColorOpen && (
             <div
-              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-2 rounded-xl shadow-2xl z-50 flex gap-1.5 bg-app-dropdown border-app-border text-app-text border raku-pop"
+              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-1.5 rounded-md shadow-2xl z-50 flex gap-1.5 bg-app-dropdown border-app-border text-app-text border raku-pop"
             >
               {/* Unset Button */}
               <button
@@ -560,7 +560,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleBold().run();
           }}
-          className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 ${
+          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
             editor?.isActive("bold")
               ? "bg-accent-muted text-accent font-semibold"
               : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
@@ -574,7 +574,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleItalic().run();
           }}
-          className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 ${
+          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
             editor?.isActive("italic")
               ? "bg-accent-muted text-accent font-semibold"
               : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
@@ -588,7 +588,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleStrike().run();
           }}
-          className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 ${
+          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
             editor?.isActive("strike")
               ? "bg-accent-muted text-accent font-semibold"
               : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
@@ -602,7 +602,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleUnderline().run();
           }}
-          className={`p-2 rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 ${
+          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
             editor?.isActive("underline")
               ? "bg-accent-muted text-accent font-semibold"
               : "text-app-muted hover:bg-app-tertiary hover:text-app-text"

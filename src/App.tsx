@@ -1,6 +1,5 @@
 import { EditorContent } from "@tiptap/react";
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Folder } from "lucide-react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNotes } from "./hooks/useNotes";
 import "./index.css";
 
@@ -8,6 +7,10 @@ import "./index.css";
 import { Sidebar } from "./components/Sidebar";
 import { Header } from "./components/Header";
 import { EditorToolbar } from "./components/Editor/EditorToolbar";
+import { TabBar, type TabInfo } from "./components/Shell/TabBar";
+import { Rail } from "./components/Shell/Rail";
+import { PaneHeader } from "./components/Shell/PaneHeader";
+import { StatusBar } from "./components/Shell/StatusBar";
 import { UpdateModal } from "./components/UpdateModal";
 import { CommandPalette } from "./components/CommandPalette";
 import { ExportMenu } from "./components/ExportMenu";
@@ -18,6 +21,8 @@ import { PAPER_WIDTHS, ZOOM_STEP } from "./utils/settings";
 // Hooks
 import { useAppUpdate } from "./hooks/useAppUpdate";
 import { flushAllEditors, useNoteEditor } from "./hooks/useNoteEditor";
+import { useWorkspace } from "./hooks/useWorkspace";
+import { orderedTabs } from "./utils/workspace";
 
 function App() {
   // Theme state
@@ -71,7 +76,6 @@ function App() {
   const {
     notes,
     folders,
-    activeNote,
     activeNoteId,
     isLoaded,
     loadError,
@@ -92,8 +96,13 @@ function App() {
   // Settings + paper zoom
   const { settings, update, zoomBy, resetZoom, reset } = useSettings();
 
-  // One editor for the open note. It loads the note, autosaves and flushes by itself.
-  const { editor, flush } = useNoteEditor(activeNote, {
+  // Open tabs. useWorkspace keeps them in step with the note useNotes considers active.
+  const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
+  const { workspace, dispatch, focusedId } = useWorkspace({ noteIds, activeNoteId, selectNote, isLoaded });
+  const shownNote = notes.find((n) => n.id === focusedId) ?? null;
+
+  // One editor for the focused note. It loads the note, autosaves and flushes by itself.
+  const { editor, dirty, flush } = useNoteEditor(shownNote, {
     updateNote,
     delay: settings.autosaveDelay,
     spellcheck: settings.spellcheck,
@@ -135,7 +144,7 @@ function App() {
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomBy, isLoaded]);
+  }, [zoomBy, isLoaded, shownNote !== null]);
 
   // Ctrl + / Ctrl - / Ctrl 0
   useEffect(() => {
@@ -177,13 +186,13 @@ function App() {
   const justSavedTimeoutRef = useRef<number | null>(null);
 
   const saveNow = useCallback(async () => {
-    if (!activeNoteId) return;
+    if (!shownNote) return;
     if (!(await flush())) return;
 
     setJustSaved(true);
     if (justSavedTimeoutRef.current) clearTimeout(justSavedTimeoutRef.current);
     justSavedTimeoutRef.current = window.setTimeout(() => setJustSaved(false), 1500);
-  }, [activeNoteId, flush]);
+  }, [shownNote, flush]);
 
   useEffect(() => {
     return () => {
@@ -212,7 +221,22 @@ function App() {
   }, []);
 
   // Switching notes saves the pending edit of the note being left (see useNoteEditor)
-  const handleSelectNote = selectNote;
+  const openNote = useCallback(
+    (id: string) => {
+      selectNote(id);
+      dispatch({ type: "open", id });
+    },
+    [selectNote, dispatch]
+  );
+
+  const tabs: TabInfo[] = orderedTabs(workspace).flatMap((id) => {
+    const n = notes.find((x) => x.id === id);
+    return n ? [{ id, title: n.title, pinned: workspace.pinned.includes(id), dirty: id === focusedId && dirty }] : [];
+  });
+  const editedLabel =
+    shownNote && settings.showNoteInfo
+      ? new Date(shownNote.updatedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+      : undefined;
 
   // Create first note if none exist (only after localStorage is loaded)
   useEffect(() => {
@@ -238,7 +262,7 @@ function App() {
 
   return (
     <div
-      className={`flex w-full h-screen overflow-hidden ${
+      className={`flex flex-col w-full h-screen overflow-hidden ${
         isDark ? "dark" : ""
       } bg-app-main text-app-text transition-colors duration-200`}
     >
@@ -257,64 +281,27 @@ function App() {
         isDark={isDark}
       />
 
-      {/* Sidebar (Hidden in Zen Mode) */}
-      <div
-        className="shrink-0 flex overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
-        style={{ width: !zenMode && sidebarOpen ? "18.125rem" : 0 }}
-        aria-hidden={zenMode || !sidebarOpen}
-        inert={zenMode || !sidebarOpen}
-      >
-        <Sidebar
-          notes={notes}
-          folders={folders}
-          activeNoteId={activeNoteId}
-          renamingNoteId={renamingNoteId}
-          renameValue={renameValue}
-          setSidebarOpen={setSidebarOpen}
-          createNote={createNote}
-          handleSelectNote={handleSelectNote}
-          setRenameValue={setRenameValue}
-          setRenamingNoteId={setRenamingNoteId}
-          renameNote={renameNote}
-          deleteNote={deleteNote}
-          togglePinNote={togglePinNote}
-          moveNote={moveNote}
-          createFolder={createFolder}
-          renameFolder={renameFolder}
-          deleteFolder={deleteFolder}
-          onOpenPalette={() => setPaletteOpen(true)}
-        />
-      </div>
-
-      {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col h-full relative bg-app-tertiary/40">
-        {/* Zen Mode Exit Banner */}
-        {zenMode && (
-          <div className="fixed top-4 right-6 z-50 raku-fade">
-            <button
-              onClick={() => setZenMode(false)}
-              className="px-3 py-1.5 rounded-full backdrop-blur-md bg-app-toolbar border border-app-border text-xs text-app-muted hover:text-accent shadow-lg transition-all flex items-center gap-1.5 group cursor-pointer hover:scale-105"
-              title="Exit Zen Mode (Esc or Ctrl+Shift+Z)"
-            >
-              <span className="font-semibold text-accent">Exit Zen Mode</span>
-              <span className="text-[0.625rem] opacity-60 font-mono bg-app-tertiary px-1.5 py-0.5 rounded ml-1">Esc</span>
-            </button>
-          </div>
-        )}
-
-        {!zenMode && (
+      {/* Tabs and tools (hidden in Zen Mode) */}
+      {!zenMode && (
+        <>
+          <TabBar
+            tabs={tabs}
+            activeId={focusedId}
+            onSelect={openNote}
+            onClose={(id) => dispatch({ type: "close", id })}
+            onNew={() => createNote(null)}
+          />
           <Header
             isDark={isDark}
             setIsDark={setIsDark}
-            sidebarOpen={sidebarOpen}
-            setSidebarOpen={setSidebarOpen}
             currentTheme={currentTheme}
             setCurrentTheme={setCurrentTheme}
             zenMode={zenMode}
             setZenMode={setZenMode}
             onSave={saveNow}
-            canSave={!!activeNoteId}
+            canSave={!!shownNote}
             justSaved={justSaved}
+            toolbar={<EditorToolbar editor={editor} isDark={isDark} />}
             settingsMenu={
               <SettingsMenu
                 open={isSettingsOpen}
@@ -334,68 +321,128 @@ function App() {
               <ExportMenu
                 open={isExportOpen}
                 setOpen={setIsExportOpen}
-                activeNote={activeNote}
+                activeNote={shownNote}
                 editor={editor}
               />
             }
-            crumbs={["Notes", folderNameOf(activeNote?.folderId), activeNote?.title || "Untitled"]}
+          />
+        </>
+      )}
+
+      <div className="flex-1 min-h-0 flex">
+        {!zenMode && (
+          <Rail
+            sidebarOpen={sidebarOpen}
+            onToggleSidebar={() => setSidebarOpen((o) => !o)}
+            onOpenPalette={() => setPaletteOpen(true)}
           />
         )}
 
-        {/* Formatting toolbar: lives outside the writing sheet (hidden in Zen Mode) */}
-        {!zenMode && <EditorToolbar editor={editor} isDark={isDark} />}
-
-        {/* Editor sheet */}
-        <main
-          ref={mainRef}
-          className="flex-1 overflow-y-auto px-6 pb-16 cursor-text"
-          onClick={() => {
-            // Focus editor when clicking on the main area
-            editor?.chain().focus().run();
-          }}
+        {/* Sidebar (hidden in Zen Mode) */}
+        <div
+          className="shrink-0 flex overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          style={{ width: !zenMode && sidebarOpen ? "15.5rem" : 0 }}
+          aria-hidden={zenMode || !sidebarOpen}
+          inert={zenMode || !sidebarOpen}
         >
-          <div
-            style={{
-              ["--zoom" as string]: settings.paperZoom / 100,
-              ["--raku-line-height" as string]: settings.lineHeight,
-              maxWidth:
-                PAPER_WIDTHS[settings.paperWidth] === null
-                  ? "none"
-                  : `min(100%, ${(PAPER_WIDTHS[settings.paperWidth] as number) * (settings.paperZoom / 100)}px)`,
-            }}
-            className={`mx-auto w-full rounded-[24px] transition-[box-shadow,background-color,border-color] duration-300 ${
-              zenMode
-                ? "mt-16"
-                : "bg-app-main border border-app-border shadow-[0_18px_44px_-12px_rgba(0,0,0,0.16)]"
-            }`}
-          >
-            <div className="px-6 sm:px-14 pt-9 pb-14">
-              {activeNote && settings.showNoteInfo && (
-                <div
-                  key={activeNote.id}
-                  className="flex flex-wrap items-center gap-2.5 mb-2 text-[0.71875rem] font-mono text-app-muted raku-fade"
-                >
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-muted text-accent font-medium">
-                    <Folder size={12} />
-                    {folderNameOf(activeNote.folderId)}
-                  </span>
-                  <span>
-                    Edited{" "}
-                    {new Date(activeNote.updatedAt).toLocaleString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-              )}
-              <EditorContent editor={editor} />
-            </div>
-          </div>
-        </main>
+          <Sidebar
+            notes={notes}
+            folders={folders}
+            activeNoteId={focusedId}
+            renamingNoteId={renamingNoteId}
+            renameValue={renameValue}
+            setSidebarOpen={setSidebarOpen}
+            createNote={createNote}
+            handleSelectNote={openNote}
+            setRenameValue={setRenameValue}
+            setRenamingNoteId={setRenamingNoteId}
+            renameNote={renameNote}
+            deleteNote={deleteNote}
+            togglePinNote={togglePinNote}
+            moveNote={moveNote}
+            createFolder={createFolder}
+            renameFolder={renameFolder}
+            deleteFolder={deleteFolder}
+            onOpenPalette={() => setPaletteOpen(true)}
+          />
+        </div>
 
+        {/* The note */}
+        <div className="flex-1 min-w-0 flex flex-col h-full relative">
+          {/* Zen Mode Exit Banner */}
+          {zenMode && (
+            <div className="fixed top-4 right-6 z-50 raku-fade">
+              <button
+                onClick={() => setZenMode(false)}
+                className="px-3 py-1.5 rounded-full backdrop-blur-md bg-app-toolbar border border-app-border text-xs text-app-muted hover:text-accent shadow-lg transition-all flex items-center gap-1.5 group cursor-pointer hover:scale-105"
+                title="Exit Zen Mode (Esc or Ctrl+Shift+Z)"
+              >
+                <span className="font-semibold text-accent">Exit Zen Mode</span>
+                <span className="text-[0.625rem] opacity-60 font-mono bg-app-tertiary px-1.5 py-0.5 rounded ml-1">Esc</span>
+              </button>
+            </div>
+          )}
+
+          {shownNote ? (
+            <>
+              {!zenMode && (
+                <PaneHeader
+                  folder={folderNameOf(shownNote.folderId)}
+                  title={shownNote.title}
+                  edited={editedLabel}
+                  pinned={workspace.pinned.includes(shownNote.id)}
+                  onTogglePin={() => dispatch({ type: "pin", id: shownNote.id })}
+                />
+              )}
+              <main
+                ref={mainRef}
+                className="flex-1 overflow-y-auto px-6 pb-16 cursor-text"
+                onClick={() => {
+                  // Focus editor when clicking on the main area
+                  editor?.chain().focus().run();
+                }}
+              >
+                <div
+                  style={{
+                    ["--zoom" as string]: settings.paperZoom / 100,
+                    ["--raku-line-height" as string]: settings.lineHeight,
+                    maxWidth:
+                      PAPER_WIDTHS[settings.paperWidth] === null
+                        ? "none"
+                        : `min(100%, ${(PAPER_WIDTHS[settings.paperWidth] as number) * (settings.paperZoom / 100)}px)`,
+                  }}
+                  className={`mx-auto w-full ${zenMode ? "mt-16" : ""}`}
+                >
+                  <div className="px-2 sm:px-8 pt-8 pb-14">
+                    <EditorContent editor={editor} />
+                  </div>
+                </div>
+              </main>
+            </>
+          ) : (
+            <div className="flex-1 grid place-items-center text-center">
+              <div>
+                <p className="text-sm text-app-muted mb-3">No note is open</p>
+                <button
+                  onClick={() => createNote(null)}
+                  className="px-3 h-8 rounded-md bg-accent text-white text-sm font-medium cursor-pointer hover:bg-accent-hover transition-colors"
+                >
+                  New note
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
+
+      {!zenMode && (
+        <StatusBar
+          editor={shownNote ? editor : null}
+          path={shownNote ? `${folderNameOf(shownNote.folderId)} / ${shownNote.title || "Untitled"}` : "No note open"}
+          dirty={dirty}
+          version={__APP_VERSION__}
+        />
+      )}
 
       {zoomHint !== null && (
         <div
@@ -411,7 +458,7 @@ function App() {
         onClose={() => setPaletteOpen(false)}
         notes={notes}
         folders={folders}
-        onSelectNote={handleSelectNote}
+        onSelectNote={openNote}
         onNewNote={() => createNote(null)}
         onNewFolder={() => createFolder("New folder")}
         onToggleTheme={() => setIsDark(!isDark)}
