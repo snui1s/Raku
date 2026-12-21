@@ -44,6 +44,7 @@ const SHORTCUTS: [string, string][] = [
   ["Zoom in / out / reset", `${shortcut("Mod")} + / - / 0`],
   ["Zen mode", shortcut("Mod+Shift+Z")],
   ["Show / hide toolbar", shortcut("Mod+Shift+T")],
+  ["Bigger / smaller text", `${shortcut("Mod+Shift+>")} / ${shortcut("Mod+Shift+<")}`],
 ];
 
 function Section({

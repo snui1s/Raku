@@ -20,12 +20,12 @@ import {
   Highlighter,
   Palette,
   Type,
-  ALargeSmall,
   Eye,
   EyeOff,
 } from "lucide-react";
 import { useState, useRef, useEffect, useReducer } from "react";
-import { AVAILABLE_FONTS, AVAILABLE_FONT_SIZES, PASTEL_COLORS } from "../../constants/app";
+import { AVAILABLE_FONTS, PASTEL_COLORS } from "../../constants/app";
+import { FontSizeControl } from "./FontSizeControl";
 import { ICON, menuItem, menuPanel, toolBtn } from "../ui/styles";
 
 interface EditorToolbarProps {
@@ -122,10 +122,11 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
         ref={toolbarRef}
         // Keep focus and the text selection in the editor while using the toolbar
         onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest('input[type="color"]')) return;
+          // a text box (the font size) and the colour picker need the focus themselves
+          if ((e.target as HTMLElement).closest("input")) return;
           e.preventDefault();
         }}
-        className="flex flex-wrap items-center gap-0.5"
+        className="flex flex-wrap items-center"
       >
         {/* Undo / Redo */}
         <button
@@ -151,7 +152,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
           <Redo2 size={ICON.bar} />
         </button>
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Font Family Dropdown */}
         <div className="relative">
@@ -192,51 +193,17 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
           )}
         </div>
 
-        {/* Font Size Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              const next = !fontSizeOpen;
-              closeAllDropdowns();
-              setFontSizeOpen(next);
-            }}
-            className={toolBtn()}
-            title="Font Size"
-          >
-            <ALargeSmall size={ICON.bar} />
-            <ChevronDown size={ICON.inline} />
-          </button>
-          {fontSizeOpen && (
-            <div
-              className={`${menuPanel} absolute top-full left-0 mt-1 p-1 min-w-[6.25rem] origin-top-left`}
-            >
-              {AVAILABLE_FONT_SIZES.map((size) => {
-                const currentSizeStr = editor?.getAttributes("textStyle").fontSize;
-                const currentSizeNum = currentSizeStr ? parseInt(currentSizeStr, 10) : 16;
-                const isActive = currentSizeNum === size;
-                return (
-                  <button
-                    key={size}
-                    className={`${menuItem(isActive)} justify-between`}
-                    onClick={() => {
-                      editor
-                        ?.chain()
-                        .focus()
-                        .setMark("textStyle", { fontSize: `${size}px` })
-                        .run();
-                      closeAllDropdowns();
-                    }}
-                  >
-                    <span>{size}px</span>
-                    {isActive && <span className="text-xs text-accent">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {/* Font size: - and + one px at a time, a box to type a size, a list of common sizes */}
+        <FontSizeControl
+          editor={editor}
+          open={fontSizeOpen}
+          onOpenChange={(next) => {
+            closeAllDropdowns();
+            setFontSizeOpen(next);
+          }}
+        />
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Structure */}
         {/* Heading Dropdown */}
@@ -368,7 +335,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
           <Code size={ICON.bar} />
         </button>
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Highlight Dropdown */}
         <div className="relative">
@@ -495,7 +462,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
           )}
         </div>
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Text Formatting */}
         <button

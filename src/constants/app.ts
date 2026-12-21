@@ -16,7 +16,8 @@ export const AVAILABLE_FONTS = [
   { name: "Sarabun", family: "'Sarabun', sans-serif" },
 ];
 
-export const AVAILABLE_FONT_SIZES = [12, 14, 16, 18, 20, 24];
+// Quick picks in the font size list; any size from 8 to 96 can be typed or stepped to
+export const AVAILABLE_FONT_SIZES = [10, 12, 14, 16, 17, 18, 20, 24, 28, 32, 36, 48, 64, 72, 96];
 
 // Pastel Color Palette
 export const PASTEL_COLORS = [
