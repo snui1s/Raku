@@ -122,6 +122,7 @@
   --color-app-text: var(--raku-text);
   --color-app-muted: var(--raku-text-muted);
   --color-app-border: var(--raku-border);
+  --color-on-accent: var(--raku-on-accent);
   --color-danger: var(--raku-danger);
   --color-logo: var(--raku-logo);
   --color-on-danger: var(--raku-on-danger);
@@ -147,6 +148,10 @@
   --motion-exit: 120ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* text on the accent colour (a primary button, the running timer): dark by default, because most
+     accents here are light; a theme with a deep accent sets white below. Picked for 4.5:1 or the best there is. */
+  --raku-on-accent: #171717;
 
   /* the torii in the corner keeps the brand coral in every theme */
   --raku-logo: #f25c54;
@@ -205,6 +210,7 @@
 
 /* 0. Mono Minimal 🖤 (Pure Black & White Minimalist) */
 html[data-theme="mono"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #171717;
   --raku-accent-hover: #404040;
   --raku-accent-muted: rgba(0, 0, 0, 0.08);
@@ -219,6 +225,7 @@ html[data-theme="mono"] {
 }
 
 html.dark[data-theme="mono"] {
+  --raku-on-accent: #171717;
   --raku-accent: #ffffff;
   --raku-accent-hover: #d4d4d4;
   --raku-accent-muted: rgba(255, 255, 255, 0.15);
@@ -263,6 +270,7 @@ html.dark[data-theme="classic"] {
 
 /* 2. Matcha Zen 🍵 */
 html[data-theme="matcha"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #38763c;
   --raku-accent-hover: #29572c;
   --raku-accent-muted: rgba(56, 118, 60, 0.15);
@@ -277,6 +285,7 @@ html[data-theme="matcha"] {
 }
 
 html.dark[data-theme="matcha"] {
+  --raku-on-accent: #171717;
   --raku-accent: #52b765;
   --raku-accent-hover: #3e984f;
   --raku-accent-muted: rgba(82, 183, 101, 0.25);
@@ -321,6 +330,7 @@ html.dark[data-theme="sakura"] {
 
 /* 4. Ocean Mist 🌊 */
 html[data-theme="ocean"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #1c7cb0;
   --raku-accent-hover: #125e87;
   --raku-accent-muted: rgba(28, 124, 176, 0.15);
@@ -335,6 +345,7 @@ html[data-theme="ocean"] {
 }
 
 html.dark[data-theme="ocean"] {
+  --raku-on-accent: #171717;
   --raku-accent: #4caee6;
   --raku-accent-hover: #2991cd;
   --raku-accent-muted: rgba(76, 174, 230, 0.25);
@@ -350,6 +361,7 @@ html.dark[data-theme="ocean"] {
 
 /* 5. Lavender Dream 🪻 */
 html[data-theme="lavender"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #683bf0;
   --raku-accent-hover: #4f23d4;
   --raku-accent-muted: rgba(104, 59, 240, 0.15);
@@ -364,6 +376,7 @@ html[data-theme="lavender"] {
 }
 
 html.dark[data-theme="lavender"] {
+  --raku-on-accent: #171717;
   --raku-accent: #9b76fc;
   --raku-accent-hover: #7d50f7;
   --raku-accent-muted: rgba(155, 118, 252, 0.25);
@@ -408,6 +421,7 @@ html.dark[data-theme="sunset"] {
 
 /* 7. Nordic Slate 🪵 */
 html[data-theme="nordic"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #546e7a;
   --raku-accent-hover: #37474f;
   --raku-accent-muted: rgba(84, 110, 122, 0.15);
@@ -422,6 +436,7 @@ html[data-theme="nordic"] {
 }
 
 html.dark[data-theme="nordic"] {
+  --raku-on-accent: #171717;
   --raku-accent: #90a4ae;
   --raku-accent-hover: #78909c;
   --raku-accent-muted: rgba(144, 164, 174, 0.25);
@@ -560,6 +575,14 @@ body {
       }
     }
   }
+  /* the same tiers for Settings > Reduce animations */
+  html.raku-no-motion .raku-pop,
+  html.raku-no-motion .raku-rise {
+    @starting-style {
+      scale: 1;
+      translate: none;
+    }
+  }
 }
 
 /* A theme or dark-mode switch changes every colour at once. Transitions are off for that moment, so
@@ -646,6 +669,10 @@ html.raku-theme-switching *::after {
   align-items: center;
   height: calc(var(--raku-line-height, 1.85) * 1em);
   margin: 0;
+  /* a wider area to click than the box itself (at least 24px), without moving the text */
+  padding-inline: max(0px, calc((24px - 1.05em) / 2));
+  margin-inline: min(0px, calc((1.05em - 24px) / 2));
+  cursor: pointer;
   user-select: none;
 }
 .ProseMirror ul[data-type="taskList"] li > div {
@@ -681,7 +708,8 @@ body.raku-dragging * {
   user-select: none !important;
 }
 
-/* Settings > Reduce animations */
+/* Settings > Reduce animations: a backstop after the tiers above (the user asked for no animation in
+   this app, so it may win). 0.01ms rather than 0s so transitionend and animationend still fire. */
 html.raku-no-motion *,
 html.raku-no-motion *::before,
 html.raku-no-motion *::after {
@@ -832,6 +860,7 @@ svg.lucide {
   background: transparent;
   border: 0;
   border-radius: 3px;
+  min-height: 1.5rem;
   padding: 0.125rem 0.25rem;
   color: inherit;
   font: inherit;

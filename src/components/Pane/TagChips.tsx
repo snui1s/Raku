@@ -37,14 +37,14 @@ export function TagChips({ tags, suggestions = [], onChange }: TagChipsProps) {
         {tags.map((tag) => (
           <li
             key={tag}
-            className="h-5 pl-1.5 pr-0.5 inline-flex items-center gap-0.5 rounded bg-app-tertiary text-app-text font-mono text-[0.6875rem]"
+            className="h-6 pl-1.5 inline-flex items-center rounded bg-app-tertiary text-app-text font-mono text-[0.6875rem]"
           >
             <span className="truncate max-w-48">{tag}</span>
             <button
               onClick={() => onChange(withoutTag(tags, tag))}
               aria-label={`Remove tag ${tag}`}
               title={`Remove tag ${tag}`}
-              className="w-5 h-5 -mr-0.5 grid place-items-center rounded-sm text-app-muted transition-[background-color,color] duration-(--motion-ui) ease-(--ease-out) hover:text-app-text hover:bg-app-border focus-visible:text-app-text focus-visible:bg-app-border"
+              className="w-6 h-6 grid place-items-center rounded text-app-muted transition-[background-color,color] duration-(--motion-ui) ease-(--ease-out) hover:text-app-text hover:bg-app-border focus-visible:text-app-text focus-visible:bg-app-border"
             >
               <X size={ICON.inline - 2} />
             </button>

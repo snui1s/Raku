@@ -10,7 +10,7 @@ export const ICON = { bar: 16, small: 14, inline: 12 } as const;
 const shape =
   "inline-flex shrink-0 items-center justify-center gap-1 rounded-md " +
   "transition-[background-color,color,scale] duration-(--motion-ui) ease-(--ease-out) " +
-  "motion-safe:active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none";
+  "motion-safe:active:scale-[0.97] in-[.raku-no-motion]:active:scale-100 disabled:opacity-40 disabled:pointer-events-none";
 const idle =
   "text-app-muted hover:bg-app-tertiary hover:text-app-text focus-visible:bg-app-tertiary focus-visible:text-app-text";
 const on = "bg-accent/15 text-accent";
@@ -35,7 +35,7 @@ export const menuLabel = "px-3 py-1 text-[0.625rem] font-bold uppercase tracking
 
 // Dialog buttons: one primary per dialog; a destructive action uses the danger look instead.
 const dialogBase =
-  "flex-1 h-9 px-4 rounded-lg text-sm font-medium transition-[background-color,opacity,scale] duration-(--motion-ui) ease-(--ease-out) motion-safe:active:scale-[0.97] disabled:opacity-50";
-export const primaryBtn = `${dialogBase} bg-accent text-white hover:bg-accent-hover focus-visible:bg-accent-hover`;
+  "flex-1 h-9 px-4 rounded-lg text-sm font-medium transition-[background-color,opacity,scale] duration-(--motion-ui) ease-(--ease-out) motion-safe:active:scale-[0.97] in-[.raku-no-motion]:active:scale-100 disabled:opacity-50";
+export const primaryBtn = `${dialogBase} bg-accent text-on-accent hover:bg-accent-hover focus-visible:bg-accent-hover`;
 export const secondaryBtn = `${dialogBase} bg-app-tertiary text-app-text hover:bg-app-border focus-visible:bg-app-border`;
 export const dangerBtn = `${dialogBase} bg-danger text-on-danger hover:opacity-90 focus-visible:opacity-90`;

@@ -92,14 +92,14 @@ export function Header({
       <div
         className={`flex items-center h-7 mx-1 rounded-md border text-xs font-mono transition-[background-color,border-color,color] duration-(--motion-ui) ease-(--ease-out) ${
           isRunning
-            ? "bg-accent border-accent text-white"
+            ? "bg-accent border-accent text-on-accent"
             : "border-app-border text-app-muted hover:border-accent"
         }`}
       >
         {!isRunning && (
           <button
             onClick={() => adjustMinutes(-5)}
-            className="pl-2 pr-0.5 h-full hover:text-accent focus-visible:text-accent transition-colors duration-(--motion-ui)"
+            className="w-6 grid place-items-center h-full hover:text-accent focus-visible:text-accent transition-colors duration-(--motion-ui) ease-(--ease-out)"
             title="-5 min"
             aria-label="Decrease minutes"
           >
@@ -116,7 +116,7 @@ export function Header({
         {!isRunning && (
           <button
             onClick={() => adjustMinutes(5)}
-            className="pr-2 pl-0.5 h-full hover:text-accent focus-visible:text-accent transition-colors duration-(--motion-ui)"
+            className="w-6 grid place-items-center h-full hover:text-accent focus-visible:text-accent transition-colors duration-(--motion-ui) ease-(--ease-out)"
             title="+5 min"
             aria-label="Increase minutes"
           >
