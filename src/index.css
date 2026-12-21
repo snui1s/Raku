@@ -161,7 +161,7 @@
   --raku-on-danger: #ffffff;
   --raku-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.1);
   /* the notebook margin line between the line numbers and the text */
-  --raku-margin-line: color-mix(in srgb, var(--raku-accent) 40%, transparent);
+  --raku-margin-line: var(--raku-border);
   /* the dim layer behind a dialog */
   --raku-scrim: rgb(0 0 0 / 0.35);
 
