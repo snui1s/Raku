@@ -767,7 +767,7 @@ svg.lucide {
    ============================================ */
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror {
   counter-reset: raku-line;
-  padding-left: 3.5rem;
+  padding-left: 4rem;
 }
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > * {
   counter-increment: raku-line;
@@ -781,8 +781,8 @@ svg.lucide {
   content: counter(raku-line);
   display: inline-block;
   width: 2.5rem;
-  margin-left: -3.5rem;
-  margin-right: 1rem;
+  margin-left: -4rem;
+  margin-right: 1.5rem;
   text-align: right;
   font: 400 calc(12px * var(--zoom, 1)) ui-monospace, "Cascadia Mono", Consolas, monospace;
   line-height: 1;
@@ -801,7 +801,7 @@ svg.lucide {
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > :not(p, h1, h2, h3, h4)::after {
   content: counter(raku-line);
   position: absolute;
-  left: -3.5rem;
+  left: -4rem;
   top: 0;
   width: 2.5rem;
   text-align: right;
@@ -821,8 +821,8 @@ svg.lucide {
   line-height: 1.3125rem;
 }
 
-/* A notebook's margin line: thin, down the whole page, in the middle of the 1rem between the line
-   numbers (2.5rem wide) and the text (3.5rem in). It is drawn on the scrolling area so it runs past a
+/* A notebook's margin line: thin, down the whole page, 0.5rem after the line numbers (2.5rem wide)
+   and 1rem before the text (4rem in). It is drawn on the scrolling area so it runs past a
    short note to the bottom and scrolls with the text. 0.5rem is the left padding of the area and of the
    paper (pl-1 each, see NotePane). */
 main[data-margin-line] {
