@@ -160,6 +160,8 @@
   --raku-danger: #c0362c;
   --raku-on-danger: #ffffff;
   --raku-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.1);
+  /* the notebook margin line between the line numbers and the text */
+  --raku-margin-line: color-mix(in srgb, var(--raku-accent) 40%, transparent);
   /* the dim layer behind a dialog */
   --raku-scrim: rgb(0 0 0 / 0.35);
 
@@ -817,6 +819,18 @@ svg.lucide {
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > .node-codeBlock::after {
   top: 2.5rem;
   line-height: 1.3125rem;
+}
+
+/* A notebook's margin line: thin, down the whole page, in the middle of the 1rem between the line
+   numbers (2.5rem wide) and the text (3.5rem in). It is drawn on the scrolling area so it runs past a
+   short note to the bottom and scrolls with the text. 0.5rem is the left padding of the area and of the
+   paper (pl-1 each, see NotePane). */
+main[data-margin-line] {
+  background-image: linear-gradient(var(--raku-margin-line), var(--raku-margin-line));
+  background-repeat: no-repeat;
+  background-size: 1px 100%;
+  background-position: calc(0.5rem + 3rem) 0;
+  background-attachment: local;
 }
 
 [data-gutter="dashes"] .ProseMirror > :is(p, h1, h2, h3, h4)::before,

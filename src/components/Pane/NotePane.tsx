@@ -133,6 +133,8 @@ export function NotePane({
           {findOpen && <FindBar editor={editor} onClose={() => onCloseFind?.()} />}
           <main
             ref={main}
+            // a notebook's margin line between the line numbers and the text (see index.css)
+            data-margin-line={!zen && settings.gutter !== "off" ? "" : undefined}
             className="flex-1 overflow-y-auto pl-1 pr-6 pb-16 cursor-text"
             onClick={(e) => {
               // A click on the empty paper puts the caret in the note. Not a click inside the note: the editor

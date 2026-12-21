@@ -155,6 +155,18 @@ describe("NotePane", () => {
     expect(screen.queryByRole("navigation", { name: "Location" })).toBeNull();
   });
 
+  it("draws the notebook margin line only while the line gutter is on, and not in Zen mode", () => {
+    const main = (c: HTMLElement) => c.querySelector("main")!;
+    const { container, rerender, ...rest } = setup({}, { ...DEFAULT_SETTINGS, gutter: "numbers" });
+    expect(main(container).hasAttribute("data-margin-line")).toBe(true);
+    rerender(<NotePane {...rest} settings={{ ...DEFAULT_SETTINGS, gutter: "dashes" }} />);
+    expect(main(container).hasAttribute("data-margin-line")).toBe(true);
+    rerender(<NotePane {...rest} settings={{ ...DEFAULT_SETTINGS, gutter: "off" }} />);
+    expect(main(container).hasAttribute("data-margin-line")).toBe(false);
+    rerender(<NotePane {...rest} settings={{ ...DEFAULT_SETTINGS, gutter: "numbers" }} zen />);
+    expect(main(container).hasAttribute("data-margin-line")).toBe(false);
+  });
+
   it("offers a new note when it has nothing to show", () => {
     const { onNewNote } = setup({ note: null });
     expect(screen.getByText("No note is open")).toBeTruthy();
