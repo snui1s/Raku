@@ -19,6 +19,8 @@ interface TabBarProps {
   onLayout: (layout: Layout) => void;
   // The note shown in the other pane when two are on screen, so its tab can say so
   alsoShownId?: string | null;
+  // The window is too narrow for two panes: only "One pane" can be chosen
+  narrow?: boolean;
 }
 
 function Torii() {
@@ -32,7 +34,7 @@ function Torii() {
   );
 }
 
-export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLayout, alsoShownId = null }: TabBarProps) {
+export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLayout, alsoShownId = null, narrow = false }: TabBarProps) {
   return (
     <div
       role="tablist"
@@ -105,20 +107,28 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
           ["single", "One pane", Square],
           ["cols", "Side by side", Columns2],
           ["rows", "Stacked", Rows2],
-        ] as const).map(([id, label, Icon]) => (
-          <button
-            key={id}
-            onClick={() => onLayout(id)}
-            aria-label={label}
-            aria-pressed={layout === id}
-            title={`${label} (${shortcut("Mod+\\")})`}
-            className={`w-6 h-6 grid place-items-center rounded cursor-pointer transition-colors ${
-              layout === id ? "bg-accent/15 text-accent" : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-            }`}
-          >
-            <Icon size={13} />
-          </button>
-        ))}
+        ] as const).map(([id, label, Icon]) => {
+          const unavailable = narrow && id !== "single";
+          return (
+            <button
+              key={id}
+              onClick={() => onLayout(id)}
+              disabled={unavailable}
+              aria-label={label}
+              aria-pressed={layout === id}
+              title={unavailable ? "Needs a window at least 900px wide" : `${label} (${shortcut("Mod+\\")})`}
+              className={`w-6 h-6 grid place-items-center rounded transition-colors ${
+                unavailable
+                  ? "text-app-muted opacity-40 cursor-not-allowed"
+                  : layout === id
+                    ? "bg-accent/15 text-accent cursor-pointer"
+                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text cursor-pointer"
+              }`}
+            >
+              <Icon size={13} />
+            </button>
+          );
+        })}
       </div>
     </div>
   );

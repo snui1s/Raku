@@ -15,6 +15,7 @@ import { NotePane, type PaneState } from "./components/Pane/NotePane";
 import { Splitter } from "./components/Pane/Splitter";
 import { StatusBar } from "./components/Shell/StatusBar";
 import { UpdateModal } from "./components/UpdateModal";
+import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { ExportMenu } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
@@ -206,12 +207,13 @@ function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
         e.preventDefault();
-        dispatch({ type: "layout", layout: next[workspace.layout] });
+        // A window that is too narrow shows one pane whatever the layout, so there is nothing to cycle
+        if (!narrow) dispatch({ type: "layout", layout: next[workspace.layout] });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [workspace.layout, dispatch]);
+  }, [workspace.layout, narrow, dispatch]);
 
   // Command palette (Ctrl+K)
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -315,6 +317,10 @@ function App() {
   // Every tag in use, for the suggestions while typing a tag
   const tagNames = useMemo(() => countTags(notes).map((t) => t.tag), [notes]);
 
+  // Deleting a note asks first. Nothing can bring a deleted note back.
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const noteToDelete = pendingDelete ? notes.find((n) => n.id === pendingDelete) ?? null : null;
+
   // What Ctrl+K offers after a ">"
   const paletteCommands = useMemo<PaletteCommand[]>(
     () => [
@@ -326,10 +332,15 @@ function App() {
       { key: "c-tags", label: "Show the tags", run: () => showView("tags") },
       { key: "c-side", label: sidebarOpen ? "Hide the side panel" : "Show the side panel", run: () => setSidebarOpen((o) => !o) },
       { key: "c-one", label: "Layout: one pane", hint: shortcut("Mod+\\"), run: () => dispatch({ type: "layout", layout: "single" }) },
-      { key: "c-cols", label: "Layout: side by side", run: () => dispatch({ type: "layout", layout: "cols" }) },
-      { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
+      // Two panes need a wide window
+      ...(narrow
+        ? []
+        : [
+            { key: "c-cols", label: "Layout: side by side", run: () => dispatch({ type: "layout", layout: "cols" }) },
+            { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
+          ]),
     ],
-    [saveNow, focusedPane, showView, sidebarOpen, dispatch]
+    [saveNow, focusedPane, showView, sidebarOpen, narrow, dispatch]
   );
 
   if (loadError) {
@@ -360,6 +371,18 @@ function App() {
         </div>
       )}
 
+      <ConfirmDialog
+        open={noteToDelete !== null}
+        title="Delete this note?"
+        message={`"${noteToDelete?.title || "Untitled"}" will be deleted for good. This cannot be undone.`}
+        confirmLabel="Delete note"
+        onConfirm={() => {
+          if (pendingDelete) void deleteNote(pendingDelete);
+          setPendingDelete(null);
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
+
       {/* Update Available Modal */}
       <UpdateModal
         updateAvailable={updateAvailable}
@@ -377,7 +400,8 @@ function App() {
             onSelect={openNote}
             onClose={(id) => dispatch({ type: "close", id })}
             onNew={() => createNote(null)}
-            layout={workspace.layout}
+            layout={layout}
+            narrow={narrow}
             onLayout={(l) => dispatch({ type: "layout", layout: l })}
             alsoShownId={layout === "single" ? null : paneNotes[1 - focusedPane]}
           />
@@ -448,7 +472,7 @@ function App() {
               setRenameValue={setRenameValue}
               setRenamingNoteId={setRenamingNoteId}
               renameNote={renameNote}
-              deleteNote={deleteNote}
+              deleteNote={(id) => setPendingDelete(id)}
               togglePinNote={togglePinNote}
               moveNote={moveNote}
               createFolder={createFolder}
