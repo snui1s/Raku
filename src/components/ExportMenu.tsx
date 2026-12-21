@@ -13,6 +13,7 @@ import JSZip from "jszip";
 import { readFile, writeFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { Note } from "../hooks/useNotes";
 import { createBackup, restoreBackup } from "../services/backup";
+import { ICON, menuItem, menuLabel, menuPanel, toolBtn } from "./ui/styles";
 
 interface ExportMenuProps {
   open: boolean;
@@ -450,48 +451,46 @@ startxref
 
   const canExport = !!editor && !!activeNote && !isExporting;
   const item =
-    "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm text-app-text transition-colors hover:bg-app-tertiary disabled:opacity-40 disabled:hover:bg-transparent";
+    `${menuItem()} gap-3 py-2! disabled:opacity-40 disabled:hover:bg-transparent`;
 
   return (
     <div className="relative" ref={rootRef}>
       <button
         onClick={() => setOpen(!open)}
-        className={`w-9 h-9 flex items-center justify-center rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 hover:bg-app-tertiary ${
-          open ? "bg-app-tertiary text-app-text" : "text-app-muted hover:text-app-text"
-        }`}
+        className={toolBtn(open)}
         title="Export & Backup"
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <Download size={17} />
+        <Download size={ICON.bar} />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-64 p-1.5 rounded-2xl border border-app-border bg-app-dropdown backdrop-blur-xl shadow-2xl z-[100] raku-pop"
+          className={`${menuPanel} absolute right-0 top-full mt-2 w-64 p-1.5 z-100 origin-top-right`}
         >
-          <div className="px-3 pt-2 pb-1 text-[0.625rem] font-bold uppercase tracking-widest text-app-muted">
+          <div className={menuLabel}>
             Export note
           </div>
           <button role="menuitem" onClick={handleExportMarkdown} disabled={!canExport} className={item}>
-            <FileCode size={16} className="text-app-muted" />
+            <FileCode size={ICON.small} className="text-app-muted" />
             <span className="flex-1">Markdown</span>
             <span className="text-[0.6875rem] font-mono text-app-muted">.md / .zip</span>
           </button>
           <button role="menuitem" onClick={handleExportPDF} disabled={!canExport} className={item}>
-            <FileText size={16} className="text-app-muted" />
+            <FileText size={ICON.small} className="text-app-muted" />
             <span className="flex-1">PDF</span>
             <span className="text-[0.6875rem] font-mono text-app-muted">.pdf</span>
           </button>
 
           <div className="my-1.5 h-px bg-app-border" />
 
-          <div className="px-3 pt-1 pb-1 text-[0.625rem] font-bold uppercase tracking-widest text-app-muted">
+          <div className={menuLabel}>
             All notes
           </div>
           <button role="menuitem" onClick={handleBackup} disabled={isExporting} className={item}>
-            <DatabaseBackup size={16} className="text-app-muted" />
+            <DatabaseBackup size={ICON.small} className="text-app-muted" />
             <span className="flex-1">Backup</span>
             <span className="text-[0.6875rem] font-mono text-app-muted">.zip</span>
           </button>
@@ -501,7 +500,7 @@ startxref
             disabled={isExporting}
             className={item}
           >
-            <Upload size={16} className="text-app-muted" />
+            <Upload size={ICON.small} className="text-app-muted" />
             <span className="flex-1">Restore</span>
           </button>
           <input
@@ -518,22 +517,21 @@ startxref
 
           {(isExporting || exportSuccess || errorMsg) && (
             <div
-              className={`mt-1.5 px-3 py-2 rounded-xl text-xs flex items-center gap-2 ${
-                errorMsg
-                  ? "bg-red-500/10 text-red-500"
-                  : "bg-app-tertiary text-app-muted"
+              role={errorMsg ? "alert" : "status"}
+              className={`mt-1.5 px-3 py-2 rounded-lg text-xs flex items-center gap-2 ${
+                errorMsg ? "bg-danger/10 text-danger" : "bg-app-tertiary text-app-muted"
               }`}
             >
               {isExporting ? (
                 <>
-                  <Loader2 size={13} className="animate-spin text-accent" />
+                  <Loader2 size={ICON.inline} className="animate-spin text-accent" />
                   Working...
                 </>
               ) : errorMsg ? (
                 errorMsg
               ) : (
                 <>
-                  <Check size={13} className="text-accent shrink-0" />
+                  <Check size={ICON.inline} className="text-accent shrink-0" />
                   <span className="truncate">{exportSuccess}</span>
                 </>
               )}

@@ -13,6 +13,7 @@ import { shortcut } from "../utils/platform";
 import type { ReactNode } from "react";
 import { usePomodoro } from "../hooks/usePomodoro";
 import { THEMES } from "../constants/themes";
+import { ICON, menuItem, menuLabel, menuPanel, toolBtn } from "./ui/styles";
 
 interface HeaderProps {
   isDark: boolean;
@@ -31,8 +32,7 @@ interface HeaderProps {
   justSaved: boolean;
 }
 
-const iconBtn =
-  "w-8 h-8 shrink-0 flex items-center justify-center rounded-md cursor-pointer transition-[background-color,color,transform] duration-150 active:scale-90 text-app-muted hover:text-app-text hover:bg-app-tertiary";
+const iconBtn = toolBtn();
 
 export function Header({
   isDark,
@@ -69,16 +69,19 @@ export function Header({
 
   const activeThemeObj = THEMES.find((t) => t.id === currentTheme);
 
+  // The left padding puts the Save button on the rail's column: (rail - its 1px border - 28px button) / 2
   return (
-    <header className="min-h-10 shrink-0 flex items-center gap-1 px-2 py-1 relative z-50 border-b border-app-border bg-app-main">
+    <header className="min-h-10 shrink-0 flex items-center gap-1 pl-[calc((var(--rail)-1px-1.75rem)/2)] pr-2 py-1 relative z-50 border-b border-app-border bg-app-main">
       <button
         onClick={onSave}
         disabled={!canSave}
-        className={`${iconBtn} ${justSaved ? "text-accent!" : ""} disabled:opacity-40 disabled:pointer-events-none`}
+        className={toolBtn(justSaved)}
         title={justSaved ? "Saved" : `Save (${shortcut("Mod+S")})`}
         aria-label={justSaved ? "Saved" : "Save"}
       >
-        {justSaved ? <Check size={16} /> : <Save size={16} />}
+        <span key={justSaved ? "saved" : "save"} className="grid transition-opacity duration-(--motion-ui) ease-(--ease-out) starting:opacity-0">
+          {justSaved ? <Check size={ICON.bar} /> : <Save size={ICON.bar} />}
+        </span>
       </button>
       <div className="w-px h-5 bg-app-border mx-1" />
       {toolbar}
@@ -87,20 +90,20 @@ export function Header({
 
       {/* Pomodoro */}
       <div
-        className={`flex items-center h-7 mx-1 rounded-md border text-xs font-mono transition-all ${
+        className={`flex items-center h-7 mx-1 rounded-md border text-xs font-mono transition-[background-color,border-color,color] duration-(--motion-ui) ease-(--ease-out) ${
           isRunning
-            ? "bg-accent border-accent text-white shadow-lg shadow-accent/30"
+            ? "bg-accent border-accent text-white"
             : "border-app-border text-app-muted hover:border-accent"
         }`}
       >
         {!isRunning && (
           <button
             onClick={() => adjustMinutes(-5)}
-            className="pl-2 pr-0.5 h-full hover:text-accent"
+            className="pl-2 pr-0.5 h-full hover:text-accent focus-visible:text-accent transition-colors duration-(--motion-ui)"
             title="-5 min"
             aria-label="Decrease minutes"
           >
-            <Minus size={12} />
+            <Minus size={ICON.inline} />
           </button>
         )}
         <button
@@ -113,11 +116,11 @@ export function Header({
         {!isRunning && (
           <button
             onClick={() => adjustMinutes(5)}
-            className="pr-2 pl-0.5 h-full hover:text-accent"
+            className="pr-2 pl-0.5 h-full hover:text-accent focus-visible:text-accent transition-colors duration-(--motion-ui)"
             title="+5 min"
             aria-label="Increase minutes"
           >
-            <Plus size={12} />
+            <Plus size={ICON.inline} />
           </button>
         )}
       </div>
@@ -129,18 +132,16 @@ export function Header({
           className={`${iconBtn} relative`}
           title="Theme palette"
         >
-          <Palette size={16} />
+          <Palette size={ICON.bar} />
           <span
-            className="absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-app-sidebar"
+            className="absolute bottom-1 right-1 w-2 h-2 rounded-full ring-2 ring-app-main"
             style={{ backgroundColor: activeThemeObj?.accent || "#F25C54" }}
           />
         </button>
 
         {themeOpen && (
-          <div className="absolute top-full right-0 mt-2 p-2 rounded-2xl shadow-2xl z-100 min-w-55 backdrop-blur-xl bg-app-dropdown border-app-border text-app-text border raku-pop">
-            <div className="px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-wider text-app-muted">
-              Theme
-            </div>
+          <div className={`${menuPanel} absolute top-full right-0 mt-2 p-1.5 min-w-55 z-100 origin-top-right`}>
+            <div className={menuLabel}>Theme</div>
             <div className="space-y-0.5 mt-1">
               {THEMES.map((t) => (
                 <button
@@ -149,11 +150,7 @@ export function Header({
                     setCurrentTheme(t.id);
                     setThemeOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition-colors ${
-                    currentTheme === t.id
-                      ? "bg-app-tertiary text-app-text font-semibold"
-                      : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                  }`}
+                  className={`${menuItem(currentTheme === t.id)} justify-between text-xs font-medium`}
                 >
                   <div className="flex items-center gap-2.5">
                     <span
@@ -163,7 +160,7 @@ export function Header({
                     <span>{t.name}</span>
                   </div>
                   {currentTheme === t.id && (
-                    <Check size={14} className="text-accent shrink-0" />
+                    <Check size={ICON.small} className="text-accent shrink-0" />
                   )}
                 </button>
               ))}
@@ -177,7 +174,7 @@ export function Header({
         className={iconBtn}
         title={isDark ? "Switch to light mode" : "Switch to dark mode"}
       >
-        {isDark ? <Sun size={16} /> : <Moon size={16} />}
+        {isDark ? <Sun size={ICON.bar} /> : <Moon size={ICON.bar} />}
       </button>
 
       {exportMenu}
@@ -185,10 +182,11 @@ export function Header({
 
       <button
         onClick={() => setZenMode(!zenMode)}
-        className={`${iconBtn} ${zenMode ? "bg-accent-muted! text-accent!" : ""}`}
+        aria-pressed={zenMode}
+        className={toolBtn(zenMode)}
         title={`Zen mode (${shortcut("Mod+Shift+Z")})`}
       >
-        <Maximize2 size={16} />
+        <Maximize2 size={ICON.bar} />
       </button>
     </header>
   );

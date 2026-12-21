@@ -1,6 +1,7 @@
 import { Columns2, FileText, Pin, Plus, Rows2, Square, X } from "lucide-react";
 import type { Layout } from "../../utils/workspace";
 import { shortcut } from "../../utils/platform";
+import { ICON, barBtn, inlineBtn } from "../ui/styles";
 
 export interface TabInfo {
   id: string;
@@ -41,7 +42,8 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
       aria-label="Open notes"
       className="h-9 shrink-0 flex items-stretch overflow-x-auto bg-app-sidebar border-b border-app-border"
     >
-      <span className="w-10 shrink-0 grid place-items-center text-[#f25c54]" aria-hidden="true">
+      {/* as wide as the rail below it (less its 1px border), so the logo sits on the rail's column */}
+      <span className="w-[calc(var(--rail)-1px)] shrink-0 grid place-items-center text-logo" aria-hidden="true">
         <Torii />
       </span>
 
@@ -55,7 +57,7 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
             role="tab"
             aria-selected={selected}
             data-also-shown={alsoShown || undefined}
-            className={`group flex items-center min-w-0 shrink-0 border-r border-app-border text-xs transition-colors ${
+            className={`group flex items-center min-w-0 shrink-0 border-r border-app-border text-xs ${
               tab.pinned ? "" : "max-w-52"
             } ${
               selected
@@ -70,7 +72,7 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
               title={title}
               className={`flex items-center gap-1.5 h-full min-w-0 cursor-pointer ${tab.pinned ? "px-3" : "pl-3 pr-1"}`}
             >
-              {tab.pinned ? <Pin size={12} aria-label={`${title} (pinned)`} /> : <FileText size={12} />}
+              {tab.pinned ? <Pin size={ICON.inline} aria-label={`${title} (pinned)`} /> : <FileText size={ICON.inline} />}
               {!tab.pinned && <span className="truncate">{title}</span>}
               {tab.pinned && tab.dirty && <i className="w-1.5 h-1.5 rounded-full bg-accent" aria-label="Unsaved" />}
             </button>
@@ -79,12 +81,12 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
                 onClick={() => onClose(tab.id)}
                 aria-label={`Close ${title}`}
                 title="Close"
-                className="mr-1.5 w-5 h-5 shrink-0 grid place-items-center rounded cursor-pointer text-app-muted opacity-70 hover:opacity-100 hover:bg-app-main"
+                className={`${inlineBtn} mr-1`}
               >
                 {tab.dirty ? (
                   <i className="w-1.5 h-1.5 rounded-full bg-accent" aria-label="Unsaved changes" />
                 ) : (
-                  <X size={12} />
+                  <X size={ICON.inline} />
                 )}
               </button>
             )}
@@ -96,9 +98,9 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
         onClick={onNew}
         aria-label="New note"
         title="New note"
-        className="w-9 shrink-0 grid place-items-center cursor-pointer text-app-muted hover:text-app-text"
+        className="w-9 shrink-0 grid place-items-center text-app-muted transition-[background-color,color] duration-(--motion-ui) ease-(--ease-out) hover:bg-app-tertiary hover:text-app-text focus-visible:bg-app-tertiary focus-visible:text-app-text"
       >
-        <Plus size={14} />
+        <Plus size={ICON.small} />
       </button>
 
       <span className="flex-1" />
@@ -117,15 +119,10 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
               aria-label={label}
               aria-pressed={layout === id}
               title={unavailable ? "Needs a window at least 900px wide" : `${label} (${shortcut("Mod+\\")})`}
-              className={`w-6 h-6 grid place-items-center rounded transition-colors ${
-                unavailable
-                  ? "text-app-muted opacity-40 cursor-not-allowed"
-                  : layout === id
-                    ? "bg-accent/15 text-accent cursor-pointer"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text cursor-pointer"
-              }`}
+              // a disabled one still takes the pointer, so its title can say why
+              className={`${barBtn(layout === id)} disabled:pointer-events-auto disabled:cursor-not-allowed`}
             >
-              <Icon size={13} />
+              <Icon size={ICON.small} />
             </button>
           );
         })}

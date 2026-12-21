@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { MAX_TAG_LENGTH, normalizeTags, tagKey, withTag, withoutTag } from "../../utils/tags";
+import { ICON, barBtn } from "../ui/styles";
 
 interface TagChipsProps {
   tags: string[];
@@ -31,7 +32,7 @@ export function TagChips({ tags, suggestions = [], onChange }: TagChipsProps) {
   const offered = normalizeTags(suggestions).filter((t) => !have.has(tagKey(t)));
 
   return (
-    <div className="shrink-0 flex flex-wrap items-center gap-1 pl-4 pr-2 py-1 border-b border-app-border">
+    <div className="shrink-0 flex flex-wrap items-center gap-1 pl-4 pr-2 py-0.5 border-b border-app-border">
       <ul aria-label="Tags" className="contents">
         {tags.map((tag) => (
           <li
@@ -43,9 +44,9 @@ export function TagChips({ tags, suggestions = [], onChange }: TagChipsProps) {
               onClick={() => onChange(withoutTag(tags, tag))}
               aria-label={`Remove tag ${tag}`}
               title={`Remove tag ${tag}`}
-              className="w-4 h-4 grid place-items-center rounded-sm cursor-pointer text-app-muted hover:text-app-text hover:bg-app-border"
+              className="w-5 h-5 -mr-0.5 grid place-items-center rounded-sm text-app-muted transition-[background-color,color] duration-(--motion-ui) ease-(--ease-out) hover:text-app-text hover:bg-app-border focus-visible:text-app-text focus-visible:bg-app-border"
             >
-              <X size={10} />
+              <X size={ICON.inline - 2} />
             </button>
           </li>
         ))}
@@ -81,7 +82,7 @@ export function TagChips({ tags, suggestions = [], onChange }: TagChipsProps) {
               cancelled.current = false;
               setAdding(false);
             }}
-            className="h-5 w-28 px-1.5 rounded bg-app-main border border-accent outline-none font-mono text-[0.6875rem] text-app-text"
+            className="h-6 w-28 px-1.5 rounded bg-app-main border border-accent outline-none font-mono text-[0.6875rem] text-app-text"
           />
           <datalist id={listId}>
             {offered.map((t) => (
@@ -97,9 +98,9 @@ export function TagChips({ tags, suggestions = [], onChange }: TagChipsProps) {
           }}
           aria-label="Add tag"
           title="Add tag"
-          className="h-5 px-1 inline-flex items-center gap-0.5 rounded cursor-pointer font-mono text-[0.6875rem] text-app-muted hover:text-app-text hover:bg-app-tertiary transition-colors"
+          className={`${barBtn()} font-mono text-[0.6875rem]`}
         >
-          <Plus size={11} />
+          <Plus size={ICON.inline} />
           {tags.length === 0 && "tag"}
         </button>
       )}

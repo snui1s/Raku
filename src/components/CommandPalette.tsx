@@ -160,7 +160,8 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-200 flex justify-center pt-[14vh] bg-app-main/50 backdrop-blur-sm raku-fade"
+      // No entrance animation: it is opened from the keyboard many times a day
+      className="fixed inset-0 z-200 flex justify-center pt-[14vh] bg-app-main/50 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -168,7 +169,7 @@ export function CommandPalette({
       <div
         role="dialog"
         aria-label="Command palette"
-        className="w-[min(35rem,calc(100%-2rem))] self-start rounded-2xl border border-app-border bg-app-dropdown backdrop-blur-xl shadow-2xl overflow-hidden raku-pop"
+        className="w-[min(35rem,calc(100%-2rem))] self-start rounded-2xl border border-app-border bg-app-dropdown backdrop-blur-xl shadow-float overflow-hidden"
       >
         <input
           ref={inputRef}

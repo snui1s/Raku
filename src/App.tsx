@@ -68,18 +68,19 @@ function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [zenMode]);
 
+  // Light/dark and the colour theme. Transitions are off for the frame the colours change, so every
+  // part switches at once instead of each at its own speed.
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [isDark]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", currentTheme);
+    const root = document.documentElement;
+    root.classList.add("raku-theme-switching");
+    root.classList.toggle("dark", isDark);
+    root.setAttribute("data-theme", currentTheme);
     localStorage.setItem("raku-theme", currentTheme);
-  }, [currentTheme]);
+    const frame = requestAnimationFrame(() =>
+      requestAnimationFrame(() => root.classList.remove("raku-theme-switching"))
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [isDark, currentTheme]);
 
   // Rename modal state
   const [renamingNoteId, setRenamingNoteId] = useState<string | null>(null);
@@ -123,7 +124,6 @@ function App() {
 
   // Width of the side panel: dragged by the user, kept between runs
   const { width: sideWidth, setWidth: setSideWidth, reset: resetSideWidth } = useSideWidth();
-  const [resizingSide, setResizingSide] = useState(false);
   const layout: Layout = zenMode || narrow ? "single" : workspace.layout;
   const focusedPane: 0 | 1 = layout === "single" ? 0 : workspace.active;
   // With one pane on screen it shows the focused note, whichever pane that was
@@ -368,12 +368,12 @@ function App() {
     <div
       className={`flex flex-col w-full h-screen overflow-hidden ${
         isDark ? "dark" : ""
-      } bg-app-main text-app-text transition-colors duration-200`}
+      } bg-app-main text-app-text`}
     >
       {saveError && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-red-600 text-white text-sm shadow-lg flex items-center gap-3 raku-rise">
+        <div role="alert" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-danger text-on-danger text-sm shadow-float flex items-center gap-3 raku-rise">
           <span>{saveError}</span>
-          <button onClick={clearSaveError} className="underline cursor-pointer">Dismiss</button>
+          <button onClick={clearSaveError} className="underline underline-offset-2 hover:no-underline focus-visible:no-underline">Dismiss</button>
         </div>
       )}
 
@@ -421,7 +421,7 @@ function App() {
             onSave={saveNow}
             canSave={!!shownNote}
             justSaved={justSaved}
-            toolbar={<EditorToolbar editor={editor} isDark={isDark} />}
+            toolbar={<EditorToolbar editor={editor} />}
             settingsMenu={
               <SettingsMenu
                 open={isSettingsOpen}
@@ -460,8 +460,9 @@ function App() {
 
         {/* Sidebar (hidden in Zen Mode) */}
         <div
-          className={`shrink-0 flex overflow-hidden ${
-            resizingSide ? "" : "transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          // The width changes at once (animating width would redo the layout on every frame); the content fades
+          className={`shrink-0 flex overflow-hidden transition-opacity duration-(--motion-ui) ease-(--ease-out) ${
+            !zenMode && sidebarOpen ? "opacity-100" : "opacity-0"
           }`}
           style={{ width: !zenMode && sidebarOpen ? `${sideWidth}rem` : 0 }}
           aria-hidden={zenMode || !sidebarOpen}
@@ -499,7 +500,7 @@ function App() {
         </div>
 
         {!zenMode && sidebarOpen && (
-          <SideResizer width={sideWidth} onWidth={setSideWidth} onDragging={setResizingSide} onReset={resetSideWidth} />
+          <SideResizer width={sideWidth} onWidth={setSideWidth} onReset={resetSideWidth} />
         )}
 
         {/* The notes: one pane, or two side by side or stacked */}
@@ -509,7 +510,7 @@ function App() {
             <div className="fixed top-4 right-6 z-50 raku-fade">
               <button
                 onClick={() => setZenMode(false)}
-                className="px-3 py-1.5 rounded-full backdrop-blur-md bg-app-toolbar border border-app-border text-xs text-app-muted hover:text-accent shadow-lg transition-all flex items-center gap-1.5 group cursor-pointer hover:scale-105"
+                className="px-3 py-1.5 rounded-full backdrop-blur-md bg-app-toolbar border border-app-border text-xs text-app-muted shadow-float flex items-center gap-1.5 transition-[background-color] duration-(--motion-ui) ease-(--ease-out) hover:bg-app-tertiary focus-visible:bg-app-tertiary"
                 title={`Exit Zen Mode (Esc or ${shortcut("Mod+Shift+Z")})`}
               >
                 <span className="font-semibold text-accent">Exit Zen Mode</span>
@@ -571,7 +572,9 @@ function App() {
       {zoomHint !== null && (
         <div
           key={zoomHint}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-app-text text-app-main text-xs font-mono tabular-nums shadow-lg raku-fade pointer-events-none"
+          // no animation: it follows every zoom key press and wheel notch
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-app-text text-app-main text-xs font-mono tabular-nums shadow-float pointer-events-none"
         >
           {zoomHint}%
         </div>

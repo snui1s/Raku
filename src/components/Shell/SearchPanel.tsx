@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import { ICON } from "../ui/styles";
 import type { Folder, Note } from "../../hooks/useNotes";
 import { indexNotes, searchNotes, splitMatch } from "../../utils/noteSearch";
 
@@ -46,11 +47,11 @@ export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0 }
 
   return (
     <aside className="w-full shrink-0 min-h-0 flex flex-col border-r bg-app-sidebar border-app-border" aria-label="Search">
-      <div className="h-8 shrink-0 pl-3 flex items-center text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted">
+      <div className="h-8 shrink-0 pl-5 flex items-center text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted">
         Search
       </div>
-      <label className="mx-2 mb-1.5 flex items-center gap-2 px-2.5 h-7 rounded border border-app-border bg-app-main text-app-muted focus-within:border-accent">
-        <Search size={12} />
+      <label className="mx-2 mb-1.5 flex items-center gap-2 px-[calc(0.75rem-1px)] h-7 rounded border border-app-border bg-app-main text-app-muted transition-[border-color] duration-(--motion-ui) ease-(--ease-out) focus-within:border-accent">
+        <Search size={ICON.inline} />
         <input
           ref={input}
           value={query}
@@ -75,7 +76,7 @@ export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0 }
         />
       </label>
 
-      <div className="flex-1 overflow-y-auto pb-3">
+      <div className="flex-1 overflow-y-auto px-2 pb-3">
         {!query.trim() && <p className="mx-3 mt-2 text-xs text-app-muted">Type to search the title and the text of every note.</p>}
         {query.trim() && hits.length === 0 && <p className="mx-3 mt-2 text-xs text-app-muted">No notes match.</p>}
         {hits.length > 0 && (
@@ -89,7 +90,7 @@ export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0 }
               <button
                 onClick={() => onOpen(note.id)}
                 onMouseMove={() => setSelected(i)}
-                className={`w-full text-left px-3 py-1.5 flex flex-col gap-0.5 cursor-pointer transition-colors ${
+                className={`w-full text-left px-3 py-1.5 rounded flex flex-col gap-0.5 ${
                   note.id === activeId ? "shadow-[inset_2px_0_0_var(--color-accent)]" : ""
                 } ${i === at ? "bg-accent/15" : "hover:bg-app-tertiary"}`}
               >

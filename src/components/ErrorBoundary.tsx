@@ -1,4 +1,5 @@
 import { Component, ReactNode } from "react";
+import { primaryBtn } from "./ui/styles";
 
 interface State {
   error: Error | null;
@@ -26,7 +27,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="px-4 py-2 rounded-lg bg-accent text-white cursor-pointer"
+            className={`${primaryBtn} flex-none`}
           >
             Reload
           </button>

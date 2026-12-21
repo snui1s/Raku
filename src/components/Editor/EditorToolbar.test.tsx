@@ -9,7 +9,7 @@ let editor: Editor;
 
 const setup = (visible: boolean) => {
   localStorage.setItem("raku-toolbar-visible", String(visible));
-  return render(<EditorToolbar editor={editor as never} isDark={false} />);
+  return render(<EditorToolbar editor={editor as never} />);
 };
 
 beforeEach(() => {

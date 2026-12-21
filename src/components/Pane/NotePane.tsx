@@ -6,6 +6,7 @@ import { PAPER_WIDTHS, type Settings } from "../../utils/settings";
 import { PaneHeader } from "../Shell/PaneHeader";
 import { FindBar } from "../Editor/FindBar";
 import { TagChips } from "./TagChips";
+import { primaryBtn } from "../ui/styles";
 
 // What the App needs to know about the editor of a pane: the toolbar, the export menu and the status bar
 // work on the focused one, and Save flushes it.
@@ -152,7 +153,7 @@ export function NotePane({
             <p className="text-sm text-app-muted mb-3">No note is open</p>
             <button
               onClick={onNewNote}
-              className="px-3 h-8 rounded-md bg-accent text-white text-sm font-medium cursor-pointer hover:bg-accent-hover transition-colors"
+              className={`${primaryBtn} flex-none h-8! px-3!`}
             >
               New note
             </button>

@@ -54,10 +54,10 @@ export function OutlinePanel({ editor }: OutlinePanelProps) {
 
   return (
     <aside className="w-full shrink-0 min-h-0 flex flex-col border-r bg-app-sidebar border-app-border" aria-label="Outline">
-      <div className="h-8 shrink-0 pl-3 flex items-center text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted">
+      <div className="h-8 shrink-0 pl-5 flex items-center text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted">
         Outline
       </div>
-      <div className="flex-1 overflow-y-auto pb-3">
+      <div className="flex-1 overflow-y-auto px-2 pb-3">
         {items.length === 0 ? (
           <p className="mx-3 mt-2 text-xs text-app-muted">No headings in this note. Use the heading button in the toolbar to add some.</p>
         ) : (
@@ -70,7 +70,7 @@ export function OutlinePanel({ editor }: OutlinePanelProps) {
                   aria-current={i === current ? "location" : undefined}
                   title={item.text}
                   style={{ paddingLeft: `${0.75 + (item.level - top) * 0.75}rem` }}
-                  className={`w-full text-left pr-3 h-(--row) flex items-center cursor-pointer truncate text-(length:--fs) transition-colors hover:bg-app-tertiary ${
+                  className={`w-full text-left pr-3 h-(--row) rounded flex items-center truncate text-(length:--fs) hover:bg-app-tertiary ${
                     i === current
                       ? "bg-accent/15 font-medium text-app-text shadow-[inset_2px_0_0_var(--color-accent)]"
                       : item.level === top

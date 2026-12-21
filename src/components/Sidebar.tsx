@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Note, Folder } from "../hooks/useNotes";
 import { shortcut } from "../utils/platform";
+import { ICON, barBtn, menuItem as sharedMenuItem, menuPanel } from "./ui/styles";
 
 interface SidebarProps {
   notes: Note[];
@@ -55,13 +56,11 @@ const formatNoteDate = (ts: number) => {
   return noteDateFormatter.format(d);
 };
 
-const smallBtn =
-  "p-1 rounded transition-all text-app-muted hover:text-accent hover:bg-app-main";
+const smallBtn = barBtn();
 
 type NoteSection = "pinned" | "list";
 
-const menuItem =
-  "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-app-text hover:bg-app-tertiary focus-visible:bg-app-tertiary focus-visible:outline-none";
+const menuItem = `${sharedMenuItem()} text-xs! px-2!`;
 
 const sectionLabel =
   "px-3 pt-3 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted";
@@ -336,7 +335,7 @@ export function Sidebar({
             if (e.altKey && onOpenBeside) onOpenBeside(note.id);
             else handleSelectNote(note.id);
           }}
-          className={`flex-1 min-w-0 text-left pl-3 pr-2 h-(--row) rounded text-(length:--fs) transition-colors flex items-center gap-1.5 ${
+          className={`flex-1 min-w-0 text-left pl-3 pr-2 h-(--row) rounded text-(length:--fs) flex items-center gap-1.5 ${
             isDragged
               ? "opacity-40 outline outline-1 outline-dashed outline-app-border "
               : ""
@@ -347,7 +346,7 @@ export function Sidebar({
           }`}
         >
           {note.isPinned && (
-            <Pin size={12} className="text-accent shrink-0 fill-accent" />
+            <Pin size={ICON.inline} className="text-accent shrink-0 fill-accent" />
           )}
           {renamingNoteId === note.id ? (
             <input
@@ -395,7 +394,7 @@ export function Sidebar({
           title="Note actions"
           className={`${smallBtn} absolute right-1 bg-app-sidebar opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 in-[.raku-dragging]:hidden`}
         >
-          <MoreHorizontal size={14} />
+          <MoreHorizontal size={ICON.small} />
         </button>
 
         {menuOpen &&
@@ -412,7 +411,7 @@ export function Sidebar({
                 ? { bottom: window.innerHeight - noteMenu.anchor.top + 4 }
                 : { top: noteMenu.anchor.bottom + 4 }),
             }}
-            className="z-50 min-w-[10.625rem] p-1.5 rounded-xl border border-app-border bg-app-dropdown backdrop-blur-xl shadow-2xl text-xs raku-pop"
+            className={`${menuPanel} min-w-[10.625rem] p-1.5 text-xs ${flipUp ? "origin-bottom-right" : "origin-top-right"}`}
           >
             {noteMenu.view === "actions" ? (
               <>
@@ -425,7 +424,7 @@ export function Sidebar({
                     }}
                     className={menuItem}
                   >
-                    <Columns2 size={13} />
+                    <Columns2 size={ICON.small} />
                     Open in the other pane
                   </button>
                 )}
@@ -437,7 +436,7 @@ export function Sidebar({
                   }}
                   className={menuItem}
                 >
-                  <Pin size={13} className={note.isPinned ? "fill-accent text-accent" : ""} />
+                  <Pin size={ICON.small} className={note.isPinned ? "fill-accent text-accent" : ""} />
                   {note.isPinned ? "Unpin" : "Pin to top"}
                 </button>
                 <button
@@ -445,7 +444,7 @@ export function Sidebar({
                   onClick={() => setNoteMenu({ ...noteMenu, view: "move" })}
                   className={menuItem}
                 >
-                  <FolderInput size={13} />
+                  <FolderInput size={ICON.small} />
                   Move to folder
                 </button>
                 <button
@@ -457,7 +456,7 @@ export function Sidebar({
                   }}
                   className={menuItem}
                 >
-                  <Pencil size={13} />
+                  <Pencil size={ICON.small} />
                   Rename
                 </button>
                 <button
@@ -466,9 +465,9 @@ export function Sidebar({
                     deleteNote(note.id);
                     closeNoteMenu();
                   }}
-                  className={`${menuItem} text-red-500!`}
+                  className={`${menuItem} text-danger!`}
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={ICON.small} />
                   Delete
                 </button>
               </>
@@ -505,13 +504,13 @@ export function Sidebar({
   };
 
   return (
-    <aside className="w-full shrink-0 min-h-0 flex flex-col border-r transition-colors duration-200 bg-app-sidebar border-app-border" aria-label="Notes">
+    <aside className="w-full shrink-0 min-h-0 flex flex-col border-r bg-app-sidebar border-app-border" aria-label="Notes">
       {/* Header */}
-      <div className="h-8 shrink-0 pl-3 pr-1.5 flex items-center gap-0.5">
+      <div className="h-8 shrink-0 pl-5 pr-1.5 flex items-center gap-0.5">
         <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted">Notes</span>
         <span className="flex-1" />
         <button onClick={() => createNote(null)} className={smallBtn} title="New note" aria-label="New note">
-          <Plus size={14} />
+          <Plus size={ICON.small} />
         </button>
         <button
           onClick={() => setAddingFolder(true)}
@@ -519,24 +518,24 @@ export function Sidebar({
           title="New folder"
           aria-label="New folder"
         >
-          <FolderPlus size={14} />
+          <FolderPlus size={ICON.small} />
         </button>
         <button onClick={() => setSidebarOpen(false)} className={smallBtn} title="Hide sidebar" aria-label="Hide sidebar">
-          <PanelLeftClose size={14} />
+          <PanelLeftClose size={ICON.small} />
         </button>
       </div>
       <button
         onClick={onOpenPalette}
-        className="mx-2 mb-1.5 flex items-center gap-2 px-2.5 h-7 rounded border border-app-border bg-app-main text-app-muted text-xs hover:border-app-muted transition-colors"
+        className="mx-2 mb-1.5 flex items-center gap-2 px-[calc(0.75rem-1px)] h-7 rounded border border-app-border bg-app-main text-app-muted text-xs transition-[border-color] duration-(--motion-ui) ease-(--ease-out) hover:border-app-muted focus-visible:border-app-muted"
       >
-        <Search size={12} />
+        <Search size={ICON.inline} />
         Search or jump to
         <kbd className="ml-auto text-[0.625rem] font-mono px-1 rounded border border-app-border">{shortcut("Mod+K")}</kbd>
       </button>
 
       {/* List */}
       <div
-        className={`flex-1 overflow-y-auto px-1.5 pb-3 space-y-0.5 ${
+        className={`flex-1 overflow-y-auto px-2 pb-3 space-y-0.5 ${
           drag ? "[&_button]:pointer-events-none" : ""
         }`}
       >
@@ -584,19 +583,19 @@ export function Sidebar({
               <div
                 key={folder.id}
                 data-drop={folder.id}
-                className={`mb-0.5 rounded transition-[background-color,outline-color] duration-150 ${zoneClass(folder.id)}`}
+                className={`mb-0.5 rounded transition-[background-color,outline-color] duration-(--motion-ui) ease-(--ease-out) ${zoneClass(folder.id)}`}
               >
                 <div className="group relative flex items-center">
                   <button
                     onClick={() =>
                       setOpenFolders((p) => ({ ...p, [folder.id]: !open }))
                     }
-                    className="flex-1 min-w-0 flex items-center gap-2 px-2.5 h-(--row) rounded text-(length:--fs) font-semibold text-app-text hover:bg-app-tertiary transition-colors"
+                    className="flex-1 min-w-0 flex items-center gap-2 px-3 h-(--row) rounded text-(length:--fs) font-semibold text-app-text hover:bg-app-tertiary"
                     aria-expanded={open}
                   >
                     <ChevronRight
-                      size={14}
-                      className={`text-app-muted transition-transform duration-200 ${
+                      size={ICON.small}
+                      className={`text-app-muted transition-[rotate] duration-(--motion-ui) ease-(--ease-in-out) ${
                         open ? "rotate-90" : ""
                       }`}
                     />
@@ -629,17 +628,17 @@ export function Sidebar({
                         {folder.name}
                       </span>
                     )}
-                    <span className="text-[0.6875rem] font-mono text-app-muted group-hover:opacity-0">
+                    <span className="text-[0.6875rem] font-mono text-app-muted group-hover:opacity-0 group-focus-within:opacity-0">
                       {items.length}
                     </span>
                   </button>
-                  <div className="absolute right-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 in-[.raku-dragging]:hidden">
+                  <div className="absolute right-1 flex items-center gap-0.5 bg-app-sidebar opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 in-[.raku-dragging]:hidden">
                     <button
                       onClick={() => createNote(folder.id)}
                       className={smallBtn}
                       title="New note in folder"
                     >
-                      <FilePlus2 size={12} />
+                      <FilePlus2 size={ICON.small} />
                     </button>
                     <button
                       onClick={() => {
@@ -649,7 +648,7 @@ export function Sidebar({
                       className={smallBtn}
                       title="Rename folder"
                     >
-                      <Pencil size={12} />
+                      <Pencil size={ICON.small} />
                     </button>
                     <button
                       onClick={() => {
@@ -668,7 +667,7 @@ export function Sidebar({
                         }
                       }}
                       className={`${smallBtn} ${
-                        confirming ? "!text-red-500" : "hover:!text-red-500"
+                        confirming ? "text-danger! px-1.5!" : "hover:text-danger! focus-visible:text-danger!"
                       }`}
                       title={
                         confirming
@@ -676,12 +675,14 @@ export function Sidebar({
                           : "Delete folder (notes move to Inbox)"
                       }
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={ICON.small} />
+                      {/* the state is said in words too, not only by the colour */}
+                      {confirming && <span className="text-[0.6875rem]">Delete?</span>}
                     </button>
                   </div>
                 </div>
                 <div
-                  className="grid transition-[grid-template-rows] duration-300 ease-out"
+                  className="grid transition-[grid-template-rows] duration-(--motion-enter) ease-(--ease-out)"
                   style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
                 >
                   <div className="overflow-hidden pl-3">
@@ -704,7 +705,7 @@ export function Sidebar({
         {(inboxNotes.length > 0 || drag) && (
           <section
             data-drop="inbox"
-            className={`rounded transition-[background-color,outline-color] duration-150 ${zoneClass("inbox")}`}
+            className={`rounded transition-[background-color,outline-color] duration-(--motion-ui) ease-(--ease-out) ${zoneClass("inbox")}`}
           >
             <div className={sectionLabel}>Inbox</div>
             <div className="space-y-0.5 min-h-8">
@@ -721,14 +722,14 @@ export function Sidebar({
 
       {drag && (
         <div
-          className="fixed z-[300] pointer-events-none flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-2xl text-sm font-medium bg-app-main/90 backdrop-blur-md text-app-text border border-accent/60 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.45)] max-w-64 raku-fade"
+          className="fixed z-[300] pointer-events-none flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-2xl text-sm font-medium bg-app-main/90 backdrop-blur-md text-app-text border border-accent/60 shadow-float max-w-64 raku-fade"
           style={{
             left: drag.x + 16,
             top: drag.y + 12,
             transform: "rotate(-2deg)",
           }}
         >
-          <FileText size={14} className="text-accent shrink-0" />
+          <FileText size={ICON.small} className="text-accent shrink-0" />
           <span className="truncate">{drag.title}</span>
         </div>
       )}

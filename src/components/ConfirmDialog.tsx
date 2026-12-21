@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { dangerBtn, secondaryBtn } from "./ui/styles";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -50,9 +51,9 @@ export function ConfirmDialog({ open, title, message, confirmLabel, onConfirm, o
       onKeyDown={onKeyDown}
       // A click on the dim area (not on the box) cancels
       onClick={(e) => e.target === e.currentTarget && onCancel()}
-      className="raku-fade fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      className="raku-fade fixed inset-0 z-100 flex items-center justify-center bg-scrim backdrop-blur-sm"
     >
-      <div className="raku-pop mx-4 w-full max-w-sm rounded-2xl border border-app-border bg-app-dropdown p-6 text-app-text shadow-2xl">
+      <div className="raku-pop origin-center mx-4 w-full max-w-sm rounded-2xl border border-app-border bg-app-dropdown p-6 text-app-text shadow-float">
         <h2 id={titleId} className="text-base font-semibold">
           {title}
         </h2>
@@ -63,14 +64,14 @@ export function ConfirmDialog({ open, title, message, confirmLabel, onConfirm, o
           <button
             ref={cancelRef}
             onClick={onCancel}
-            className="flex-1 cursor-pointer rounded-lg bg-app-tertiary px-4 py-2 text-sm font-medium text-app-text transition-colors hover:bg-app-border"
+            className={secondaryBtn}
           >
             Cancel
           </button>
           <button
             ref={confirmRef}
             onClick={onConfirm}
-            className="flex-1 cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            className={dangerBtn}
           >
             {confirmLabel}
           </button>

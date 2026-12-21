@@ -1,5 +1,6 @@
 import { FileText, ListTree, Search, Tag } from "lucide-react";
 import { shortcut } from "../../utils/platform";
+import { ICON } from "../ui/styles";
 
 export type SideView = "notes" | "search" | "outline" | "tags";
 
@@ -17,11 +18,11 @@ const VIEWS = [
 ] as const;
 
 const btn =
-  "relative w-9 h-9 grid place-items-center rounded-md cursor-pointer transition-colors text-app-muted hover:bg-app-tertiary hover:text-app-text";
+  "relative w-9 h-9 grid place-items-center rounded-md text-app-muted transition-[background-color,color] duration-(--motion-ui) ease-(--ease-out) hover:bg-app-tertiary hover:text-app-text focus-visible:bg-app-tertiary focus-visible:text-app-text";
 
 export function Rail({ view, open, onView }: RailProps) {
   return (
-    <nav aria-label="Views" className="w-[2.625rem] shrink-0 flex flex-col items-center gap-0.5 py-1.5 border-r border-app-border bg-app-sidebar">
+    <nav aria-label="Views" className="w-(--rail) shrink-0 flex flex-col items-center gap-0.5 py-1.5 border-r border-app-border bg-app-sidebar">
       {VIEWS.map(({ id, label, title, Icon }) => {
         const pressed = open && view === id;
         return (
@@ -33,7 +34,7 @@ export function Rail({ view, open, onView }: RailProps) {
             title={title}
             className={`${btn} ${pressed ? "text-app-text before:absolute before:left-[-0.1875rem] before:top-2 before:bottom-2 before:w-0.5 before:rounded before:bg-accent" : ""}`}
           >
-            <Icon size={17} />
+            <Icon size={ICON.bar} />
           </button>
         );
       })}
