@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { CommandPalette } from "./CommandPalette";
+import { CommandPalette, type PaletteCommand } from "./CommandPalette";
 import type { Note } from "../hooks/useNotes";
 
 afterEach(cleanup);
@@ -14,7 +14,7 @@ const notes: Note[] = [
   { id: "b", title: "Milk run", content: content("nothing here"), createdAt: 0, updatedAt: 5 },
 ];
 
-const setup = () => {
+const setup = (commands?: PaletteCommand[]) => {
   const onSelectNote = vi.fn();
   render(
     <CommandPalette
@@ -28,6 +28,7 @@ const setup = () => {
       onToggleTheme={vi.fn()}
       onZen={vi.fn()}
       onExport={vi.fn()}
+      commands={commands}
     />
   );
   return { onSelectNote, input: screen.getByLabelText("Search notes or run a command") };
@@ -55,5 +56,69 @@ describe("CommandPalette note search", () => {
     fireEvent.change(input, { target: { value: "milk" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSelectNote).toHaveBeenCalledWith("b");
+  });
+});
+
+describe("CommandPalette commands", () => {
+  const make = () => {
+    const layout = vi.fn();
+    const save = vi.fn();
+    const commands: PaletteCommand[] = [
+      { key: "layout", label: "Layout: side by side", hint: "Ctrl+\\", run: layout },
+      { key: "save", label: "Save the note", run: save },
+    ];
+    return { layout, save, commands };
+  };
+
+  it("keeps the extra commands out of the way until you type >", () => {
+    const { commands } = make();
+    const { input } = setup(commands);
+    expect(screen.queryByText("Layout: side by side")).toBeNull();
+    fireEvent.change(input, { target: { value: "lay" } });
+    expect(screen.queryByText("Layout: side by side")).toBeNull();
+  });
+
+  it("lists every command, and no notes, for a lone >", () => {
+    const { commands } = make();
+    const { input } = setup(commands);
+    fireEvent.change(input, { target: { value: ">" } });
+    expect(screen.getByText("Layout: side by side")).toBeTruthy();
+    expect(screen.getByText("Save the note")).toBeTruthy();
+    expect(screen.getByText("New note")).toBeTruthy(); // the built-in commands too
+    expect(screen.queryByText("Shopping")).toBeNull();
+  });
+
+  it("filters the commands by what follows the >, whatever the case", () => {
+    const { commands } = make();
+    const { input } = setup(commands);
+    fireEvent.change(input, { target: { value: "> SAVE" } });
+    expect(screen.getByText("Save the note")).toBeTruthy();
+    expect(screen.queryByText("Layout: side by side")).toBeNull();
+    expect(screen.queryByText("New note")).toBeNull();
+  });
+
+  it("does not search notes in command mode, even for a word that is in one", () => {
+    const { commands } = make();
+    const { input } = setup(commands);
+    fireEvent.change(input, { target: { value: ">milk" } });
+    expect(screen.queryByText("Shopping")).toBeNull();
+    expect(screen.getByText("No results")).toBeTruthy();
+  });
+
+  it("runs a command with Enter and shows its hint", () => {
+    const { commands, layout, save } = make();
+    const { input } = setup(commands);
+    fireEvent.change(input, { target: { value: ">layout" } });
+    expect(screen.getByText("Ctrl+\\")).toBeTruthy();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(layout).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("still finds notes for a query without >", () => {
+    const { commands } = make();
+    const { input } = setup(commands);
+    fireEvent.change(input, { target: { value: "milk" } });
+    expect(screen.getByText("Shopping")).toBeTruthy();
   });
 });

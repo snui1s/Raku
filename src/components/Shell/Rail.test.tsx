@@ -1,34 +1,45 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { Rail } from "./Rail";
+import { Rail, type SideView } from "./Rail";
 
 afterEach(cleanup);
 
-const setup = (sidebarOpen = true) => {
-  const onToggleSidebar = vi.fn();
-  const onOpenPalette = vi.fn();
-  render(<Rail sidebarOpen={sidebarOpen} onToggleSidebar={onToggleSidebar} onOpenPalette={onOpenPalette} />);
-  return { onToggleSidebar, onOpenPalette };
+const setup = (view: SideView = "notes", open = true) => {
+  const onView = vi.fn();
+  render(<Rail view={view} open={open} onView={onView} />);
+  return { onView };
 };
 
+const pressed = () =>
+  ["Notes", "Search", "Outline"].filter((n) => screen.getByRole("button", { name: n }).getAttribute("aria-pressed") === "true");
+
 describe("Rail", () => {
-  it("toggles the notes panel and says whether it is open", () => {
-    const { onToggleSidebar } = setup(true);
-    const notes = screen.getByRole("button", { name: "Notes" });
-    expect(notes.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(notes);
-    expect(onToggleSidebar).toHaveBeenCalledTimes(1);
+  it("has a button for each view", () => {
+    setup();
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Notes", "Search", "Outline"]);
   });
 
-  it("shows the notes button as not pressed when the panel is closed", () => {
-    setup(false);
-    expect(screen.getByRole("button", { name: "Notes" }).getAttribute("aria-pressed")).toBe("false");
+  it("shows which view is open", () => {
+    setup("search", true);
+    expect(pressed()).toEqual(["Search"]);
   });
 
-  it("opens the search palette", () => {
-    const { onOpenPalette } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(onOpenPalette).toHaveBeenCalledTimes(1);
+  it("shows nothing as pressed when the panel is closed", () => {
+    setup("outline", false);
+    expect(pressed()).toEqual([]);
+  });
+
+  it("asks for the view that was clicked, also the one that is open (the app closes it then)", () => {
+    const { onView } = setup("notes", true);
+    fireEvent.click(screen.getByRole("button", { name: "Outline" }));
+    expect(onView).toHaveBeenLastCalledWith("outline");
+    fireEvent.click(screen.getByRole("button", { name: "Notes" }));
+    expect(onView).toHaveBeenLastCalledWith("notes");
+  });
+
+  it("names the shortcut for searching all notes", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Search" }).getAttribute("title")).toContain("Ctrl+Shift+F");
   });
 });

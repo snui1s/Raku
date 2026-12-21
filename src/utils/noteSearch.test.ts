@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { noteText, indexNotes, searchNotes } from "./noteSearch";
+import { noteText, indexNotes, searchNotes, splitMatch } from "./noteSearch";
 import type { Note } from "../hooks/useNotes";
 
 const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
@@ -91,5 +91,43 @@ describe("searchNotes", () => {
 
   it("returns nothing when no note matches", () => {
     expect(searchNotes(index, "zzz", 8)).toEqual([]);
+  });
+});
+
+describe("splitMatch", () => {
+  it("cuts the text around the first match", () => {
+    expect(splitMatch("Buy milk and more milk", "milk")).toEqual([
+      { text: "Buy ", match: false },
+      { text: "milk", match: true },
+      { text: " and more milk", match: false },
+    ]);
+  });
+
+  it("ignores case but keeps the text as written", () => {
+    expect(splitMatch("Docker Compose", "compose")).toEqual([
+      { text: "Docker ", match: false },
+      { text: "Compose", match: true },
+    ]);
+  });
+
+  it("gives one plain part when there is nothing to match", () => {
+    expect(splitMatch("hello", "")).toEqual([{ text: "hello", match: false }]);
+    expect(splitMatch("hello", "   ")).toEqual([{ text: "hello", match: false }]);
+    expect(splitMatch("hello", "xyz")).toEqual([{ text: "hello", match: false }]);
+    expect(splitMatch("", "a")).toEqual([{ text: "", match: false }]);
+  });
+
+  it("works with Thai text", () => {
+    expect(splitMatch("ประชุมทีมประจำสัปดาห์", "ทีม")).toEqual([
+      { text: "ประชุม", match: false },
+      { text: "ทีม", match: true },
+      { text: "ประจำสัปดาห์", match: false },
+    ]);
+  });
+
+  it("puts every character of the text in some part", () => {
+    for (const [text, q] of [["abcabc", "bc"], ["xx", "x"], ["a b", "a b"], ["start", "start"]]) {
+      expect(splitMatch(text, q).map((p) => p.text).join("")).toBe(text);
+    }
   });
 });

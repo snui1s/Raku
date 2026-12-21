@@ -6,10 +6,20 @@ import {
   Moon,
   Maximize2,
   Download,
+  ChevronRight,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Note, Folder } from "../hooks/useNotes";
 import { indexNotes, searchNotes } from "../utils/noteSearch";
+
+// A command that only shows when the query starts with ">" (Ctrl+K, then >)
+export interface PaletteCommand {
+  key: string;
+  label: string;
+  hint?: string;
+  icon?: ReactNode;
+  run: () => void;
+}
 
 interface CommandPaletteProps {
   open: boolean;
@@ -22,6 +32,7 @@ interface CommandPaletteProps {
   onToggleTheme: () => void;
   onZen: () => void;
   onExport: () => void;
+  commands?: PaletteCommand[];
 }
 
 interface Item {
@@ -44,6 +55,7 @@ export function CommandPalette({
   onToggleTheme,
   onZen,
   onExport,
+  commands = [],
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
@@ -62,11 +74,13 @@ export function CommandPalette({
   const noteIndex = useMemo(() => (open ? indexNotes(notes) : []), [open, notes]);
 
   const items = useMemo<Item[]>(() => {
-    const q = query.trim().toLowerCase();
+    // A leading ">" means commands only; the rest is what to look for among them
+    const commandMode = query.startsWith(">");
+    const q = (commandMode ? query.slice(1) : query).trim().toLowerCase();
     const folderName = (id?: string | null) =>
       folders.find((f) => f.id === id)?.name ?? "Inbox";
 
-    const noteItems: Item[] = searchNotes(noteIndex, query, 8).map(({ note: n, snippet }) => ({
+    const noteItems: Item[] = commandMode ? [] : searchNotes(noteIndex, query, 8).map(({ note: n, snippet }) => ({
       key: n.id,
       label: n.title || "Untitled",
       snippet,
@@ -111,9 +125,13 @@ export function CommandPalette({
         icon: <Download size={16} />,
         run: onExport,
       },
-    ].filter((a) => !q || a.label.toLowerCase().includes(q));
+    ];
+    const extra: Item[] = commandMode
+      ? commands.map((c) => ({ key: c.key, label: c.label, hint: c.hint ?? "", icon: c.icon ?? <ChevronRight size={16} />, run: c.run }))
+      : [];
+    const actionsShown = [...actions, ...extra].filter((a) => !q || a.label.toLowerCase().includes(q));
 
-    return [...noteItems, ...actions];
+    return [...noteItems, ...actionsShown];
   }, [
     query,
     noteIndex,
@@ -124,6 +142,7 @@ export function CommandPalette({
     onToggleTheme,
     onZen,
     onExport,
+    commands,
   ]);
 
   useEffect(() => {
@@ -167,7 +186,7 @@ export function CommandPalette({
               setIndex((i) => Math.max(i - 1, 0));
             } else if (e.key === "Enter") runItem(items[index]);
           }}
-          placeholder="Search notes or run a command"
+          placeholder="Search notes, or type > for commands"
           aria-label="Search notes or run a command"
           className="w-full px-5 py-4 bg-transparent text-app-text text-base outline-none border-b border-app-border placeholder:text-app-muted"
         />
