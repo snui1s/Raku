@@ -10,11 +10,19 @@ export const GUTTERS: { id: Gutter; label: string }[] = [
   { id: "off", label: "Off" },
 ];
 
+// How tightly the lists and rows of the interface are packed (the note text is not affected)
+export type Density = "comfortable" | "compact";
+export const DENSITIES: { id: Density; label: string; row: string; fs: string }[] = [
+  { id: "comfortable", label: "Comfortable", row: "1.75rem", fs: "0.8125rem" },
+  { id: "compact", label: "Compact", row: "1.5rem", fs: "0.75rem" },
+];
+
 export interface Settings {
   paperZoom: number; // percent
   paperWidth: PaperWidth;
   lineHeight: number;
   gutter: Gutter;
+  density: Density;
   spellcheck: boolean;
   showNoteInfo: boolean;
   autosaveDelay: number; // ms
@@ -54,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   paperWidth: "medium",
   lineHeight: 1.85,
   gutter: "numbers",
+  density: "comfortable",
   spellcheck: false,
   showNoteInfo: true,
   autosaveDelay: 2000,
@@ -82,6 +91,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     paperWidth: oneOf(r.paperWidth, Object.keys(PAPER_WIDTHS) as PaperWidth[], d.paperWidth),
     lineHeight: oneOf(r.lineHeight, LINE_HEIGHTS.map((l) => l.value), d.lineHeight),
     gutter: oneOf(r.gutter, GUTTERS.map((g) => g.id), d.gutter),
+    density: oneOf(r.density, DENSITIES.map((x) => x.id), d.density),
     spellcheck: typeof r.spellcheck === "boolean" ? r.spellcheck : d.spellcheck,
     showNoteInfo: typeof r.showNoteInfo === "boolean" ? r.showNoteInfo : d.showNoteInfo,
     autosaveDelay: oneOf(r.autosaveDelay, AUTOSAVE_DELAYS.map((a) => a.value), d.autosaveDelay),

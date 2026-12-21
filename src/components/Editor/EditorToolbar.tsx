@@ -1,4 +1,5 @@
 import { Editor } from "@tiptap/react";
+import { shortcut } from "../../utils/platform";
 import {
   Undo2,
   Redo2,
@@ -106,7 +107,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
         <button
           onClick={() => setIsVisible(true)}
           className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-app-muted transition-colors hover:bg-app-tertiary hover:text-accent"
-          title="Show Toolbar (Ctrl+Shift+T)"
+          title={`Show Toolbar (${shortcut("Mod+Shift+T")})`}
         >
           <Eye size={14} />
           <span>Show toolbar</span>
@@ -621,7 +622,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             setIsVisible(false);
           }}
           className="p-1.5 rounded transition-colors text-app-muted hover:text-accent hover:bg-app-tertiary"
-          title="Hide Toolbar (Ctrl+Shift+T)"
+          title={`Hide Toolbar (${shortcut("Mod+Shift+T")})`}
         >
           <EyeOff size={16} />
         </button>

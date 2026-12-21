@@ -19,6 +19,7 @@ import { ExportMenu } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import { ZOOM_STEP } from "./utils/settings";
+import { shortcut } from "./utils/platform";
 
 // Hooks
 import { useAppUpdate } from "./hooks/useAppUpdate";
@@ -299,13 +300,13 @@ function App() {
   // What Ctrl+K offers after a ">"
   const paletteCommands = useMemo<PaletteCommand[]>(
     () => [
-      { key: "c-save", label: "Save the note", hint: "Ctrl+S", run: () => void saveNow() },
-      { key: "c-find", label: "Find in this note", hint: "Ctrl+F", run: () => setFindPane(focusedPane) },
-      { key: "c-search", label: "Search all notes", hint: "Ctrl+Shift+F", run: () => showView("search") },
+      { key: "c-save", label: "Save the note", hint: shortcut("Mod+S"), run: () => void saveNow() },
+      { key: "c-find", label: "Find in this note", hint: shortcut("Mod+F"), run: () => setFindPane(focusedPane) },
+      { key: "c-search", label: "Search all notes", hint: shortcut("Mod+Shift+F"), run: () => showView("search") },
       { key: "c-notes", label: "Show the notes panel", run: () => showView("notes") },
       { key: "c-outline", label: "Show the outline", run: () => showView("outline") },
       { key: "c-side", label: sidebarOpen ? "Hide the side panel" : "Show the side panel", run: () => setSidebarOpen((o) => !o) },
-      { key: "c-one", label: "Layout: one pane", hint: "Ctrl+\\", run: () => dispatch({ type: "layout", layout: "single" }) },
+      { key: "c-one", label: "Layout: one pane", hint: shortcut("Mod+\\"), run: () => dispatch({ type: "layout", layout: "single" }) },
       { key: "c-cols", label: "Layout: side by side", run: () => dispatch({ type: "layout", layout: "cols" }) },
       { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
     ],
@@ -452,7 +453,7 @@ function App() {
               <button
                 onClick={() => setZenMode(false)}
                 className="px-3 py-1.5 rounded-full backdrop-blur-md bg-app-toolbar border border-app-border text-xs text-app-muted hover:text-accent shadow-lg transition-all flex items-center gap-1.5 group cursor-pointer hover:scale-105"
-                title="Exit Zen Mode (Esc or Ctrl+Shift+Z)"
+                title={`Exit Zen Mode (Esc or ${shortcut("Mod+Shift+Z")})`}
               >
                 <span className="font-semibold text-accent">Exit Zen Mode</span>
                 <span className="text-[0.625rem] opacity-60 font-mono bg-app-tertiary px-1.5 py-0.5 rounded ml-1">Esc</span>

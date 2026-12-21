@@ -14,6 +14,7 @@ import {
   FileText,
 } from "lucide-react";
 import { Note, Folder } from "../hooks/useNotes";
+import { shortcut } from "../utils/platform";
 
 interface SidebarProps {
   notes: Note[];
@@ -265,7 +266,7 @@ export function Sidebar({
             if (e.altKey && onOpenBeside) onOpenBeside(note.id);
             else handleSelectNote(note.id);
           }}
-          className={`flex-1 min-w-0 text-left pl-3 pr-2 h-7 rounded text-[0.8125rem] transition-colors flex items-center gap-1.5 ${
+          className={`flex-1 min-w-0 text-left pl-3 pr-2 h-(--row) rounded text-(length:--fs) transition-colors flex items-center gap-1.5 ${
             isDragged
               ? "opacity-40 outline outline-1 outline-dashed outline-app-border "
               : ""
@@ -420,7 +421,7 @@ export function Sidebar({
       >
         <Search size={12} />
         Search or jump to
-        <kbd className="ml-auto text-[0.625rem] font-mono px-1 rounded border border-app-border">Ctrl K</kbd>
+        <kbd className="ml-auto text-[0.625rem] font-mono px-1 rounded border border-app-border">{shortcut("Mod+K")}</kbd>
       </button>
 
       {/* List */}
@@ -480,7 +481,7 @@ export function Sidebar({
                     onClick={() =>
                       setOpenFolders((p) => ({ ...p, [folder.id]: !open }))
                     }
-                    className="flex-1 min-w-0 flex items-center gap-2 px-2.5 h-7 rounded text-[0.8125rem] font-semibold text-app-text hover:bg-app-tertiary transition-colors"
+                    className="flex-1 min-w-0 flex items-center gap-2 px-2.5 h-(--row) rounded text-(length:--fs) font-semibold text-app-text hover:bg-app-tertiary transition-colors"
                     aria-expanded={open}
                   >
                     <ChevronRight

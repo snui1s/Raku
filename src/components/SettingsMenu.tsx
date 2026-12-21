@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Settings as SettingsIcon, RotateCcw, Check } from "lucide-react";
 import {
   AUTOSAVE_DELAYS,
+  DENSITIES,
   GUTTERS,
   LINE_HEIGHTS,
   PaperWidth,
@@ -12,6 +13,7 @@ import {
   UI_SCALES,
 } from "../utils/settings";
 import { THEMES } from "../constants/themes";
+import { shortcut } from "../utils/platform";
 
 interface SettingsMenuProps {
   open: boolean;
@@ -35,12 +37,12 @@ const WIDTHS: { id: PaperWidth; label: string }[] = [
 ];
 
 const SHORTCUTS: [string, string][] = [
-  ["Search / jump to note", "Ctrl K"],
-  ["New note", "Ctrl N"],
-  ["Zoom paper", "Ctrl + Scroll"],
-  ["Zoom in / out / reset", "Ctrl + / - / 0"],
-  ["Zen mode", "Ctrl Shift Z"],
-  ["Show / hide toolbar", "Ctrl Shift T"],
+  ["Search / jump to note", shortcut("Mod+K")],
+  ["New note", shortcut("Mod+N")],
+  ["Zoom paper", `${shortcut("Mod")} + Scroll`],
+  ["Zoom in / out / reset", `${shortcut("Mod")} + / - / 0`],
+  ["Zen mode", shortcut("Mod+Shift+Z")],
+  ["Show / hide toolbar", shortcut("Mod+Shift+T")],
 ];
 
 function Section({
@@ -205,7 +207,7 @@ export function SettingsMenu({
                     onClick={resetZoom}
                     disabled={settings.paperZoom === 100}
                     className="p-1 rounded-lg text-app-muted hover:text-accent hover:bg-app-tertiary disabled:opacity-30 disabled:hover:text-app-muted disabled:hover:bg-transparent transition-colors"
-                    title="Reset zoom (Ctrl 0)"
+                    title={`Reset zoom (${shortcut("Mod+0")})`}
                     aria-label="Reset zoom"
                   >
                     <RotateCcw size={13} />
@@ -237,6 +239,14 @@ export function SettingsMenu({
                 value={settings.gutter}
                 options={GUTTERS}
                 onChange={(v) => update({ gutter: v })}
+              />
+            </Row>
+            <Row label="Density">
+              <Segmented
+                label="Density"
+                value={settings.density}
+                options={DENSITIES}
+                onChange={(v) => update({ density: v })}
               />
             </Row>
             <Row label="Line spacing">

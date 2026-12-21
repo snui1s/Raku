@@ -1,5 +1,6 @@
 import { Columns2, FileText, Pin, Plus, Rows2, Square, X } from "lucide-react";
 import type { Layout } from "../../utils/workspace";
+import { shortcut } from "../../utils/platform";
 
 export interface TabInfo {
   id: string;
@@ -110,7 +111,7 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
             onClick={() => onLayout(id)}
             aria-label={label}
             aria-pressed={layout === id}
-            title={`${label} (Ctrl+\\)`}
+            title={`${label} (${shortcut("Mod+\\")})`}
             className={`w-6 h-6 grid place-items-center rounded cursor-pointer transition-colors ${
               layout === id ? "bg-accent/15 text-accent" : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
             }`}

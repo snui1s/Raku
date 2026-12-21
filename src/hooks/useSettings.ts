@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   DEFAULT_SETTINGS,
+  DENSITIES,
   Settings,
   clampZoom,
   sanitizeSettings,
@@ -39,6 +40,13 @@ export function useSettings() {
     document.documentElement.style.fontSize = `${16 * s}px`;
     document.documentElement.style.setProperty("--ui-scale", String(s));
   }, [settings.uiScale]);
+
+  // Density: row height and text size of the lists (CSS variables with defaults in index.css)
+  useEffect(() => {
+    const d = DENSITIES.find((x) => x.id === settings.density) ?? DENSITIES[0];
+    document.documentElement.style.setProperty("--row", d.row);
+    document.documentElement.style.setProperty("--fs", d.fs);
+  }, [settings.density]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => sanitizeSettings({ ...prev, ...patch }));
