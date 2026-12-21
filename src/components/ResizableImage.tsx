@@ -86,7 +86,7 @@ export const ResizableImage = (props: NodeViewProps) => {
   return (
     <NodeViewWrapper className="resize-image-wrapper inline-block relative leading-none max-w-full">
       <div
-        className={`relative inline-block transition-all ${
+        className={`relative inline-block ${
           isSelected || isResizing ? "ring-2 ring-accent" : ""
         }`}
         // a saved width can be wider than the paper is now: the image shrinks with it instead of sticking out

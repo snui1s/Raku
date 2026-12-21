@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Check, Copy } from "lucide-react";
+import { ICON } from "../ui/styles";
 import { copyText } from "../../utils/clipboard";
 import { LANGUAGES, canonicalLanguage } from "../../utils/highlight";
 
@@ -41,8 +42,11 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
           {lines} {lines === 1 ? "line" : "lines"}
         </span>
         <button type="button" onClick={onCopy} aria-label="Copy code" className={copy === "failed" ? "failed" : ""}>
-          {copy === "copied" ? <Check size={12} /> : <Copy size={12} />}
-          {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy"}
+          {/* the button keeps its place; the new label fades in (one state change, not a swap) */}
+          <span key={copy} className="inline-flex items-center gap-1 transition-opacity duration-(--motion-ui) ease-(--ease-out) starting:opacity-0">
+            {copy === "copied" ? <Check size={ICON.inline} /> : <Copy size={ICON.inline} />}
+            {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy"}
+          </span>
         </button>
       </div>
       <div className="cb-body">

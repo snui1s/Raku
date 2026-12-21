@@ -18,6 +18,8 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { canonicalLanguage, tokenize, type Token } from "./highlight";
+import { fontSizeCss, parseFontSize } from "./fontSize";
+import { FontSizeStep } from "./fontSizeStep";
 import { FindInNote } from "./findPlugin";
 
 export const CURRENT_LINE_CLASS = "raku-current-line";
@@ -106,15 +108,16 @@ export function createEditorExtensions(imageNodeView?: NodeViewRenderer, codeBlo
       addAttributes() {
         return {
           ...this.parent?.(),
+          // Stored as "18px"; drawn so that it grows with the paper zoom like the rest of the note
           fontSize: {
             default: null,
-            parseHTML: (element) =>
-              element.style.fontSize?.replace(/['"]+/g, ""),
+            parseHTML: (element) => {
+              const px = parseFontSize(element.style.fontSize?.replace(/['"]+/g, ""));
+              return px === null ? null : `${px}px`;
+            },
             renderHTML: (attributes) => {
-              if (!attributes.fontSize) {
-                return {};
-              }
-              return { style: `font-size: ${attributes.fontSize}` };
+              const px = parseFontSize(attributes.fontSize);
+              return px === null ? {} : { style: `font-size: ${fontSizeCss(px)}` };
             },
           },
         };
@@ -122,6 +125,7 @@ export function createEditorExtensions(imageNodeView?: NodeViewRenderer, codeBlo
     }),
     FontFamily,
     Color,
+    FontSizeStep,
     // Custom Behavior Extension
     Extension.create({
       name: "customBehavior",

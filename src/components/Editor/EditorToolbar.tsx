@@ -20,19 +20,19 @@ import {
   Highlighter,
   Palette,
   Type,
-  ALargeSmall,
   Eye,
   EyeOff,
 } from "lucide-react";
 import { useState, useRef, useEffect, useReducer } from "react";
-import { AVAILABLE_FONTS, AVAILABLE_FONT_SIZES, PASTEL_COLORS } from "../../constants/app";
+import { AVAILABLE_FONTS, PASTEL_COLORS } from "../../constants/app";
+import { FontSizeControl } from "./FontSizeControl";
+import { ICON, menuItem, menuPanel, toolBtn } from "../ui/styles";
 
 interface EditorToolbarProps {
   editor: Editor | null;
-  isDark: boolean;
 }
 
-export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
+export function EditorToolbar({ editor }: EditorToolbarProps) {
   // Dropdown states
   const [headingOpen, setHeadingOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -106,10 +106,10 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
       <div className="flex items-center relative z-20">
         <button
           onClick={() => setIsVisible(true)}
-          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-app-muted transition-colors hover:bg-app-tertiary hover:text-accent"
+          className={`${toolBtn()} px-2.5! gap-1.5 text-xs`}
           title={`Show Toolbar (${shortcut("Mod+Shift+T")})`}
         >
-          <Eye size={14} />
+          <Eye size={ICON.small} />
           <span>Show toolbar</span>
         </button>
       </div>
@@ -122,10 +122,11 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
         ref={toolbarRef}
         // Keep focus and the text selection in the editor while using the toolbar
         onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest('input[type="color"]')) return;
+          // a text box (the font size) and the colour picker need the focus themselves
+          if ((e.target as HTMLElement).closest("input")) return;
           e.preventDefault();
         }}
-        className="flex flex-wrap items-center gap-0.5"
+        className="flex flex-wrap items-center"
       >
         {/* Undo / Redo */}
         <button
@@ -134,10 +135,10 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             editor?.chain().focus().undo().run();
           }}
           disabled={!editor?.can().undo()}
-          className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 disabled:opacity-30 text-app-muted hover:bg-app-tertiary hover:text-app-text"
+          className={toolBtn()}
           title="Undo"
         >
-          <Undo2 size={16} />
+          <Undo2 size={ICON.bar} />
         </button>
         <button
           onClick={() => {
@@ -145,13 +146,13 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             editor?.chain().focus().redo().run();
           }}
           disabled={!editor?.can().redo()}
-          className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 disabled:opacity-30 text-app-muted hover:bg-app-tertiary hover:text-app-text"
+          className={toolBtn()}
           title="Redo"
         >
-          <Redo2 size={16} />
+          <Redo2 size={ICON.bar} />
         </button>
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Font Family Dropdown */}
         <div className="relative">
@@ -161,15 +162,15 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               closeAllDropdowns();
               setFontFamilyOpen(next);
             }}
-            className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-1 text-app-muted hover:bg-app-tertiary hover:text-app-text"
+            className={toolBtn()}
             title="Font Family"
           >
-            <Type size={16} />
-            <ChevronDown size={12} />
+            <Type size={ICON.bar} />
+            <ChevronDown size={ICON.inline} />
           </button>
           {fontFamilyOpen && (
             <div
-              className="absolute top-full left-0 mt-1 py-1 rounded-xl shadow-2xl z-50 min-w-[11.25rem] max-h-72 overflow-y-auto bg-app-dropdown border-app-border text-app-text border raku-pop"
+              className={`${menuPanel} absolute top-full left-0 mt-1 p-1 min-w-[11.25rem] max-h-72 overflow-y-auto origin-top-left`}
             >
               {AVAILABLE_FONTS.map((font) => {
                 const isActive = editor?.getAttributes("textStyle").fontFamily === font.family;
@@ -177,11 +178,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
                   <button
                     key={font.name}
                     style={{ fontFamily: font.family }}
-                    className={`w-full text-left px-3 py-1.5 text-sm transition-colors flex items-center justify-between ${
-                      isActive
-                        ? "text-accent font-semibold bg-app-tertiary"
-                        : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                    }`}
+                    className={`${menuItem(isActive)} justify-between`}
                     onClick={() => {
                       editor?.chain().focus().setFontFamily(font.family).run();
                       closeAllDropdowns();
@@ -196,61 +193,23 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
           )}
         </div>
 
-        {/* Font Size Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              const next = !fontSizeOpen;
-              closeAllDropdowns();
-              setFontSizeOpen(next);
-            }}
-            className="p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-1 text-app-muted hover:bg-app-tertiary hover:text-app-text"
-            title="Font Size"
-          >
-            <ALargeSmall size={16} />
-            <ChevronDown size={12} />
-          </button>
-          {fontSizeOpen && (
-            <div
-              className="absolute top-full left-0 mt-1 py-1 rounded-xl shadow-2xl z-50 min-w-[6.25rem] bg-app-dropdown border-app-border text-app-text border raku-pop"
-            >
-              {AVAILABLE_FONT_SIZES.map((size) => {
-                const currentSizeStr = editor?.getAttributes("textStyle").fontSize;
-                const currentSizeNum = currentSizeStr ? parseInt(currentSizeStr, 10) : 16;
-                const isActive = currentSizeNum === size;
-                return (
-                  <button
-                    key={size}
-                    className={`w-full text-left px-3 py-1.5 text-sm transition-colors flex items-center justify-between ${
-                      isActive
-                        ? "text-accent font-semibold bg-app-tertiary"
-                        : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                    }`}
-                    onClick={() => {
-                      editor
-                        ?.chain()
-                        .focus()
-                        .setMark("textStyle", { fontSize: `${size}px` })
-                        .run();
-                      closeAllDropdowns();
-                    }}
-                  >
-                    <span>{size}px</span>
-                    {isActive && <span className="text-xs text-accent">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {/* Font size: - and + one px at a time, a box to type a size, a list of common sizes */}
+        <FontSizeControl
+          editor={editor}
+          open={fontSizeOpen}
+          onOpenChange={(next) => {
+            closeAllDropdowns();
+            setFontSizeOpen(next);
+          }}
+        />
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Structure */}
         {/* Heading Dropdown */}
         <div className="relative">
           <button
-            className="p-2 rounded hover:bg-app-tertiary text-app-muted hover:text-app-text transition-colors flex items-center gap-0.5"
+            className={toolBtn()}
             title="Heading"
             onClick={() => {
               const next = !headingOpen;
@@ -258,64 +217,48 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               setHeadingOpen(next);
             }}
           >
-            <Heading1 size={16} />
-            <ChevronDown size={12} />
+            <Heading1 size={ICON.bar} />
+            <ChevronDown size={ICON.inline} />
           </button>
           {headingOpen && (
             <div
-              className="absolute top-full left-0 mt-1 py-1 rounded-xl shadow-2xl z-50 min-w-[7.5rem] bg-app-dropdown border-app-border text-app-text border raku-pop"
+              className={`${menuPanel} absolute top-full left-0 mt-1 p-1 min-w-[7.5rem] origin-top-left`}
             >
               <button
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-                  editor?.isActive("heading", { level: 1 })
-                    ? "text-accent font-semibold bg-app-tertiary"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                }`}
+                className={menuItem(!!(editor?.isActive("heading", { level: 1 })))}
                 onClick={() => {
                   editor?.chain().focus().toggleHeading({ level: 1 }).run();
                   closeAllDropdowns();
                 }}
               >
-                <Heading1 size={16} /> Heading 1
+                <Heading1 size={ICON.small} /> Heading 1
               </button>
               <button
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-                  editor?.isActive("heading", { level: 2 })
-                    ? "text-accent font-semibold bg-app-tertiary"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                }`}
+                className={menuItem(!!(editor?.isActive("heading", { level: 2 })))}
                 onClick={() => {
                   editor?.chain().focus().toggleHeading({ level: 2 }).run();
                   closeAllDropdowns();
                 }}
               >
-                <Heading2 size={16} /> Heading 2
+                <Heading2 size={ICON.small} /> Heading 2
               </button>
               <button
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-                  editor?.isActive("heading", { level: 3 })
-                    ? "text-accent font-semibold bg-app-tertiary"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                }`}
+                className={menuItem(!!(editor?.isActive("heading", { level: 3 })))}
                 onClick={() => {
                   editor?.chain().focus().toggleHeading({ level: 3 }).run();
                   closeAllDropdowns();
                 }}
               >
-                <Heading3 size={16} /> Heading 3
+                <Heading3 size={ICON.small} /> Heading 3
               </button>
               <button
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-                  editor?.isActive("heading", { level: 4 })
-                    ? "text-accent font-semibold bg-app-tertiary"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                }`}
+                className={menuItem(!!(editor?.isActive("heading", { level: 4 })))}
                 onClick={() => {
                   editor?.chain().focus().toggleHeading({ level: 4 }).run();
                   closeAllDropdowns();
                 }}
               >
-                <Heading4 size={16} /> Heading 4
+                <Heading4 size={ICON.small} /> Heading 4
               </button>
             </div>
           )}
@@ -324,7 +267,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
         {/* List Dropdown */}
         <div className="relative">
           <button
-            className="p-2 rounded hover:bg-app-tertiary text-app-muted hover:text-app-text transition-colors flex items-center gap-0.5"
+            className={toolBtn()}
             title="List"
             onClick={() => {
               const next = !listOpen;
@@ -332,51 +275,39 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               setListOpen(next);
             }}
           >
-            <List size={16} />
-            <ChevronDown size={12} />
+            <List size={ICON.bar} />
+            <ChevronDown size={ICON.inline} />
           </button>
           {listOpen && (
             <div
-              className="absolute top-full left-0 mt-1 py-1 rounded-xl shadow-2xl z-50 min-w-[7.5rem] bg-app-dropdown border-app-border text-app-text border raku-pop"
+              className={`${menuPanel} absolute top-full left-0 mt-1 p-1 min-w-[7.5rem] origin-top-left`}
             >
               <button
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-                  editor?.isActive("bulletList")
-                    ? "text-accent font-semibold bg-app-tertiary"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                }`}
+                className={menuItem(!!(editor?.isActive("bulletList")))}
                 onClick={() => {
                   editor?.chain().focus().toggleBulletList().run();
                   closeAllDropdowns();
                 }}
               >
-                <List size={16} /> Bullet
+                <List size={ICON.small} /> Bullet
               </button>
               <button
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-                  editor?.isActive("orderedList")
-                    ? "text-accent font-semibold bg-app-tertiary"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                }`}
+                className={menuItem(!!(editor?.isActive("orderedList")))}
                 onClick={() => {
                   editor?.chain().focus().toggleOrderedList().run();
                   closeAllDropdowns();
                 }}
               >
-                <ListOrdered size={16} /> Ordered
+                <ListOrdered size={ICON.small} /> Ordered
               </button>
               <button
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-                  editor?.isActive("taskList")
-                    ? "text-accent font-semibold bg-app-tertiary"
-                    : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-                }`}
+                className={menuItem(!!(editor?.isActive("taskList")))}
                 onClick={() => {
                   editor?.chain().focus().toggleTaskList().run();
                   closeAllDropdowns();
                 }}
               >
-                <ListChecks size={16} /> Task
+                <ListChecks size={ICON.small} /> Task
               </button>
             </div>
           )}
@@ -386,31 +317,25 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleBlockquote().run();
           }}
-          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
-            editor?.isActive("blockquote")
-              ? "bg-accent-muted text-accent font-semibold"
-              : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-          }`}
+          aria-pressed={!!(editor?.isActive("blockquote"))}
+          className={toolBtn(!!(editor?.isActive("blockquote")))}
           title="Quote"
         >
-          <Quote size={16} />
+          <Quote size={ICON.bar} />
         </button>
         <button
           onClick={() => {
             closeAllDropdowns();
             editor?.chain().focus().toggleCodeBlock().run();
           }}
-          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
-            editor?.isActive("codeBlock")
-              ? "bg-accent-muted text-accent font-semibold"
-              : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-          }`}
+          aria-pressed={!!(editor?.isActive("codeBlock"))}
+          className={toolBtn(!!(editor?.isActive("codeBlock")))}
           title="Code"
         >
-          <Code size={16} />
+          <Code size={ICON.bar} />
         </button>
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Highlight Dropdown */}
         <div className="relative">
@@ -420,20 +345,17 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               closeAllDropdowns();
               setHighlightOpen(next);
             }}
-            className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-0.5 ${
-              editor.isActive("highlight")
-                ? "bg-accent-muted text-accent font-semibold"
-                : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-            }`}
+            aria-pressed={!!(editor.isActive("highlight"))}
+            className={toolBtn(!!(editor.isActive("highlight")))}
             title="Highlight Color"
           >
-            <Highlighter size={16} />
-            <ChevronDown size={12} />
+            <Highlighter size={ICON.bar} />
+            <ChevronDown size={ICON.inline} />
           </button>
 
           {highlightOpen && (
             <div
-              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-1.5 rounded-md shadow-2xl z-50 flex gap-1.5 bg-app-dropdown border-app-border text-app-text border raku-pop"
+              className={`${menuPanel} absolute top-full left-1/2 -translate-x-1/2 mt-2 p-1.5 flex gap-1.5 origin-top`}
             >
               {/* Unset Button */}
               <button
@@ -441,21 +363,15 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
                   editor.chain().focus().unsetHighlight().run();
                   closeAllDropdowns();
                 }}
-                className={`w-6 h-6 rounded border flex items-center justify-center transition-transform hover:scale-110 ${
-                  isDark
-                    ? "border-neutral-600 bg-neutral-700"
-                    : "border-gray-200 bg-gray-50"
-                }`}
+                className="w-6 h-6 rounded border border-app-border bg-app-tertiary flex items-center justify-center transition-[scale] duration-(--motion-ui) ease-(--ease-out) hover:scale-110 focus-visible:scale-110"
                 title="Remove Highlight"
               >
                 <div
-                  className={`w-0.5 h-full rotate-45 ${
-                    isDark ? "bg-red-400" : "bg-red-500"
-                  }`}
+                  className="w-0.5 h-full rotate-45 bg-danger"
                 />
               </button>
 
-              <div className="w-px h-6 bg-neutral-700/20 mx-0.5" />
+              <div className="w-px h-6 bg-app-border mx-0.5" />
 
               {PASTEL_COLORS.map((swatch) => (
                 <button
@@ -469,7 +385,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
                       .run();
                     closeAllDropdowns();
                   }}
-                  className="w-6 h-6 rounded-full border border-black/10 transition-transform hover:scale-110"
+                  className="w-6 h-6 rounded-full border border-app-border transition-[scale] duration-(--motion-ui) ease-(--ease-out) hover:scale-110 focus-visible:scale-110"
                   style={{ backgroundColor: swatch.color }}
                   title={swatch.name}
                 />
@@ -486,20 +402,17 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
               closeAllDropdowns();
               setTextColorOpen(next);
             }}
-            className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 flex items-center gap-0.5 ${
-              editor.getAttributes("textStyle").color
-                ? "text-accent font-semibold"
-                : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-            }`}
+            aria-pressed={!!(editor.getAttributes("textStyle").color)}
+            className={toolBtn(!!(editor.getAttributes("textStyle").color))}
             title="Text Color"
           >
-            <Palette size={16} />
-            <ChevronDown size={12} />
+            <Palette size={ICON.bar} />
+            <ChevronDown size={ICON.inline} />
           </button>
 
           {textColorOpen && (
             <div
-              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-1.5 rounded-md shadow-2xl z-50 flex gap-1.5 bg-app-dropdown border-app-border text-app-text border raku-pop"
+              className={`${menuPanel} absolute top-full left-1/2 -translate-x-1/2 mt-2 p-1.5 flex gap-1.5 origin-top`}
             >
               {/* Unset Button */}
               <button
@@ -507,17 +420,13 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
                   editor.chain().focus().unsetColor().run();
                   closeAllDropdowns();
                 }}
-                className={`w-6 h-6 rounded border flex items-center justify-center transition-transform hover:scale-110 ${
-                  isDark
-                    ? "border-neutral-600 bg-neutral-700"
-                    : "border-gray-200 bg-gray-50"
-                }`}
+                className="w-6 h-6 rounded border border-app-border bg-app-tertiary flex items-center justify-center transition-[scale] duration-(--motion-ui) ease-(--ease-out) hover:scale-110 focus-visible:scale-110"
                 title="Default Color"
               >
                 <span className="text-xs font-bold">A</span>
               </button>
 
-              <div className="w-px h-6 bg-neutral-700/20 mx-0.5" />
+              <div className="w-px h-6 bg-app-border mx-0.5" />
 
               {PASTEL_COLORS.map((swatch) => (
                 <button
@@ -526,16 +435,16 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
                     editor.chain().focus().setColor(swatch.color).run();
                     closeAllDropdowns();
                   }}
-                  className="w-6 h-6 rounded-full border border-black/10 transition-transform hover:scale-110"
+                  className="w-6 h-6 rounded-full border border-app-border transition-[scale] duration-(--motion-ui) ease-(--ease-out) hover:scale-110 focus-visible:scale-110"
                   style={{ backgroundColor: swatch.color }}
                   title={swatch.name}
                 />
               ))}
 
-              <div className="w-px h-6 bg-neutral-700/20 mx-0.5" />
+              <div className="w-px h-6 bg-app-border mx-0.5" />
 
               {/* Custom Color Input */}
-              <div className="relative w-6 h-6 rounded-full overflow-hidden border border-black/10 transition-transform hover:scale-110 bg-linear-to-br from-pink-400 via-purple-400 to-indigo-400">
+              <div className="relative w-6 h-6 rounded-full overflow-hidden border border-app-border transition-[scale] duration-(--motion-ui) ease-(--ease-out) hover:scale-110 focus-visible:scale-110 bg-linear-to-br from-pink-400 via-purple-400 to-indigo-400">
                 <input
                   type="color"
                   onInput={(e) => {
@@ -553,7 +462,7 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
           )}
         </div>
 
-        <div className="w-px h-5 bg-app-border mx-1" />
+        <div className="w-px h-5 bg-app-border mx-0.5" />
 
         {/* Text Formatting */}
         <button
@@ -561,56 +470,44 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             editor?.chain().focus().toggleBold().run();
           }}
-          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
-            editor?.isActive("bold")
-              ? "bg-accent-muted text-accent font-semibold"
-              : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-          }`}
+          aria-pressed={!!(editor?.isActive("bold"))}
+          className={toolBtn(!!(editor?.isActive("bold")))}
           title="Bold"
         >
-          <Bold size={16} />
+          <Bold size={ICON.bar} />
         </button>
         <button
           onClick={() => {
             closeAllDropdowns();
             editor?.chain().focus().toggleItalic().run();
           }}
-          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
-            editor?.isActive("italic")
-              ? "bg-accent-muted text-accent font-semibold"
-              : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-          }`}
+          aria-pressed={!!(editor?.isActive("italic"))}
+          className={toolBtn(!!(editor?.isActive("italic")))}
           title="Italic"
         >
-          <Italic size={16} />
+          <Italic size={ICON.bar} />
         </button>
         <button
           onClick={() => {
             closeAllDropdowns();
             editor?.chain().focus().toggleStrike().run();
           }}
-          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
-            editor?.isActive("strike")
-              ? "bg-accent-muted text-accent font-semibold"
-              : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-          }`}
+          aria-pressed={!!(editor?.isActive("strike"))}
+          className={toolBtn(!!(editor?.isActive("strike")))}
           title="Strikethrough"
         >
-          <Strikethrough size={16} />
+          <Strikethrough size={ICON.bar} />
         </button>
         <button
           onClick={() => {
             closeAllDropdowns();
             editor?.chain().focus().toggleUnderline().run();
           }}
-          className={`p-1.5 rounded-md transition-[background-color,color,transform] duration-150 active:scale-90 ${
-            editor?.isActive("underline")
-              ? "bg-accent-muted text-accent font-semibold"
-              : "text-app-muted hover:bg-app-tertiary hover:text-app-text"
-          }`}
+          aria-pressed={!!(editor?.isActive("underline"))}
+          className={toolBtn(!!(editor?.isActive("underline")))}
           title="Underline"
         >
-          <Underline size={16} />
+          <Underline size={ICON.bar} />
         </button>
 
         <div className="w-px h-5 bg-app-border mx-0.5" />
@@ -621,10 +518,10 @@ export function EditorToolbar({ editor, isDark }: EditorToolbarProps) {
             closeAllDropdowns();
             setIsVisible(false);
           }}
-          className="p-1.5 rounded transition-colors text-app-muted hover:text-accent hover:bg-app-tertiary"
+          className={toolBtn()}
           title={`Hide Toolbar (${shortcut("Mod+Shift+T")})`}
         >
-          <EyeOff size={16} />
+          <EyeOff size={ICON.bar} />
         </button>
       </div>
     </div>

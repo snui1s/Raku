@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Settings as SettingsIcon, RotateCcw, Check } from "lucide-react";
+import { ICON, barBtn, menuPanel, toolBtn } from "./ui/styles";
 import {
   AUTOSAVE_DELAYS,
   DENSITIES,
@@ -27,6 +28,8 @@ interface SettingsMenuProps {
   currentTheme: string;
   setCurrentTheme: (id: string) => void;
   version: string;
+  // Export of the open note and backup of every note; left out when there is none
+  exportSection?: React.ReactNode;
 }
 
 const WIDTHS: { id: PaperWidth; label: string }[] = [
@@ -43,17 +46,20 @@ const SHORTCUTS: [string, string][] = [
   ["Zoom in / out / reset", `${shortcut("Mod")} + / - / 0`],
   ["Zen mode", shortcut("Mod+Shift+Z")],
   ["Show / hide toolbar", shortcut("Mod+Shift+T")],
+  ["Bigger / smaller text", `${shortcut("Mod+Shift+>")} / ${shortcut("Mod+Shift+<")}`],
 ];
 
 function Section({
   title,
   children,
+  id,
 }: {
   title: string;
   children: React.ReactNode;
+  id?: string;
 }) {
   return (
-    <section className="px-3 py-2.5">
+    <section id={id} className="px-3 py-2.5">
       <h3 className="mb-2 text-[0.625rem] font-bold uppercase tracking-widest text-app-muted">
         {title}
       </h3>
@@ -100,10 +106,10 @@ function Segmented<T extends string | number>({
           role="radio"
           aria-checked={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`px-2.5 py-1 rounded-[10px] text-xs transition-[background-color,color,box-shadow] duration-150 ${
+          className={`px-2.5 py-1 rounded-[calc(var(--radius-xl)-2px)] text-xs transition-[background-color,color] duration-(--motion-ui) ease-(--ease-out) ${
             o.id === value
-              ? "bg-app-main text-app-text font-medium shadow-sm"
-              : "text-app-muted hover:text-app-text"
+              ? "bg-app-main text-app-text shadow-sm"
+              : "text-app-muted hover:text-app-text focus-visible:text-app-text"
           }`}
         >
           {o.label}
@@ -128,12 +134,12 @@ function Toggle({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${
+      className={`relative w-9 h-5 rounded-full transition-colors duration-(--motion-ui) ease-(--ease-out) ${
         checked ? "bg-accent" : "bg-app-tertiary border border-app-border"
       }`}
     >
       <span
-        className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${
+        className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-(--motion-ui) ease-(--ease-in-out) ${
           checked ? "translate-x-4" : ""
         }`}
       />
@@ -153,6 +159,7 @@ export function SettingsMenu({
   currentTheme,
   setCurrentTheme,
   version,
+  exportSection,
 }: SettingsMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -178,23 +185,19 @@ export function SettingsMenu({
     <div className="relative" ref={rootRef}>
       <button
         onClick={() => setOpen(!open)}
-        className={`w-9 h-9 flex items-center justify-center rounded-xl transition-[background-color,color,transform] duration-150 active:scale-90 hover:bg-app-tertiary ${
-          open
-            ? "bg-app-tertiary text-app-text"
-            : "text-app-muted hover:text-app-text"
-        }`}
+        className={toolBtn(open)}
         title="Settings"
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <SettingsIcon size={17} />
+        <SettingsIcon size={ICON.bar} />
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label="Settings"
-          className="absolute right-0 top-full mt-2 w-90 max-h-[75vh] overflow-y-auto rounded-2xl border border-app-border bg-app-dropdown backdrop-blur-xl shadow-2xl z-100 raku-pop divide-y divide-app-border"
+          className={`${menuPanel} absolute right-0 top-full mt-2 w-90 max-h-[75vh] overflow-y-auto z-100 origin-top-right divide-y divide-app-border`}
         >
           <Section title="Paper">
             <div>
@@ -206,11 +209,11 @@ export function SettingsMenu({
                   <button
                     onClick={resetZoom}
                     disabled={settings.paperZoom === 100}
-                    className="p-1 rounded-lg text-app-muted hover:text-accent hover:bg-app-tertiary disabled:opacity-30 disabled:hover:text-app-muted disabled:hover:bg-transparent transition-colors"
+                    className={barBtn()}
                     title={`Reset zoom (${shortcut("Mod+0")})`}
                     aria-label="Reset zoom"
                   >
-                    <RotateCcw size={13} />
+                    <RotateCcw size={ICON.inline} />
                   </button>
                 </div>
               </Row>
@@ -281,9 +284,9 @@ export function SettingsMenu({
                 onChange={(v) => update({ spellcheck: v })}
               />
             </Row>
-            <Row label="Show folder and edit time">
+            <Row label="Show edit time">
               <Toggle
-                label="Show folder and edit time"
+                label="Show edit time"
                 checked={settings.showNoteInfo}
                 onChange={(v) => update({ showNoteInfo: v })}
               />
@@ -319,7 +322,7 @@ export function SettingsMenu({
                     title={t.name}
                     aria-label={t.name}
                     aria-pressed={currentTheme === t.id}
-                    className={`h-9 rounded-xl flex items-center justify-center border transition-[transform,border-color] duration-150 hover:scale-105 ${
+                    className={`h-9 rounded-lg flex items-center justify-center border transition-[scale,border-color] duration-(--motion-ui) ease-(--ease-out) hover:scale-105 focus-visible:scale-105 ${
                       currentTheme === t.id
                         ? "border-app-text"
                         : "border-app-border"
@@ -330,7 +333,7 @@ export function SettingsMenu({
                       style={{ backgroundColor: t.accent }}
                     >
                       {currentTheme === t.id && (
-                        <Check size={12} className="text-white" />
+                        <Check size={ICON.inline} className="text-white" />
                       )}
                     </span>
                   </button>
@@ -338,6 +341,12 @@ export function SettingsMenu({
               </div>
             </div>
           </Section>
+
+          {exportSection && (
+            <Section id="settings-export" title="Export & backup">
+              {exportSection}
+            </Section>
+          )}
 
           <Section title="Shortcuts">
             <ul className="space-y-1.5">
@@ -359,7 +368,7 @@ export function SettingsMenu({
             <span className="font-mono">Raku v{version}</span>
             <button
               onClick={reset}
-              className="px-2.5 py-1 rounded-lg hover:text-accent hover:bg-app-tertiary transition-colors"
+              className={`${barBtn()} px-2.5!`}
             >
               Reset to defaults
             </button>

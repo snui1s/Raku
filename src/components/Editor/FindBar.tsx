@@ -59,7 +59,8 @@ export function FindBar({ editor, onClose }: FindBarProps) {
   return (
     <div
       role="search"
-      className="absolute top-9 right-4 z-20 flex items-center gap-0.5 pl-2.5 pr-1 h-8 rounded-md border border-app-border bg-app-dropdown shadow-lg raku-pop"
+      // no entrance animation: it is opened with Ctrl+F
+      className="absolute top-9 right-4 z-20 flex items-center gap-0.5 pl-2.5 pr-1 h-8 rounded-md border border-app-border bg-app-dropdown shadow-float"
     >
       <input
         ref={input}

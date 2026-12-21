@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
-import { NotePane, type PaneState } from "./NotePane";
+import { NotePane, clickNeedsEditorFocus, type PaneState } from "./NotePane";
 import type { Note } from "../../hooks/useNotes";
 import { DEFAULT_SETTINGS, type Settings } from "../../utils/settings";
 
@@ -40,6 +40,41 @@ const setup = (over: Partial<React.ComponentProps<typeof NotePane>> = {}, settin
   const view = render(<NotePane {...props} />);
   return { ...props, onState, ...view };
 };
+
+describe("clickNeedsEditorFocus", () => {
+  const make = (html: string) => {
+    const main = document.createElement("main");
+    main.innerHTML = html;
+    document.body.append(main);
+    return main;
+  };
+
+  it("is true for the empty paper around the note", () => {
+    const main = make('<div class="paper"><div class="ProseMirror"><p>x</p></div></div>');
+    expect(clickNeedsEditorFocus(main.querySelector(".paper"))).toBe(true);
+    expect(clickNeedsEditorFocus(main)).toBe(true);
+    main.remove();
+  });
+
+  it("is false inside the note, where the editor or the control handles the click itself", () => {
+    const main = make('<div class="ProseMirror"><p>text</p><div contenteditable="false"><select><option>Bash</option></select><button>Copy</button></div></div>');
+    expect(clickNeedsEditorFocus(main.querySelector("p"))).toBe(false);
+    expect(clickNeedsEditorFocus(main.querySelector("select"))).toBe(false);
+    expect(clickNeedsEditorFocus(main.querySelector("button"))).toBe(false);
+    main.remove();
+  });
+
+  it("is false for a control outside the note too", () => {
+    const main = make('<button>New note</button><input />');
+    expect(clickNeedsEditorFocus(main.querySelector("button"))).toBe(false);
+    expect(clickNeedsEditorFocus(main.querySelector("input"))).toBe(false);
+    main.remove();
+  });
+
+  it("is false for something that is not an element", () => {
+    expect(clickNeedsEditorFocus(null)).toBe(false);
+  });
+});
 
 describe("NotePane tags", () => {
   it("shows the tags of the note, and saves a new one through onTags", async () => {
@@ -118,6 +153,18 @@ describe("NotePane", () => {
     rerender(<NotePane {...rest} zen />);
     expect(container.querySelector("[data-gutter]")?.getAttribute("data-gutter")).toBe("off");
     expect(screen.queryByRole("navigation", { name: "Location" })).toBeNull();
+  });
+
+  it("draws the notebook margin line only while the line gutter is on, and not in Zen mode", () => {
+    const main = (c: HTMLElement) => c.querySelector("main")!;
+    const { container, rerender, ...rest } = setup({}, { ...DEFAULT_SETTINGS, gutter: "numbers" });
+    expect(main(container).hasAttribute("data-margin-line")).toBe(true);
+    rerender(<NotePane {...rest} settings={{ ...DEFAULT_SETTINGS, gutter: "dashes" }} />);
+    expect(main(container).hasAttribute("data-margin-line")).toBe(true);
+    rerender(<NotePane {...rest} settings={{ ...DEFAULT_SETTINGS, gutter: "off" }} />);
+    expect(main(container).hasAttribute("data-margin-line")).toBe(false);
+    rerender(<NotePane {...rest} settings={{ ...DEFAULT_SETTINGS, gutter: "numbers" }} zen />);
+    expect(main(container).hasAttribute("data-margin-line")).toBe(false);
   });
 
   it("offers a new note when it has nothing to show", () => {

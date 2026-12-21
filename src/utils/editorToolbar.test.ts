@@ -109,8 +109,20 @@ describe("font, size and colour", () => {
 
   it("font size (custom textStyle attribute)", () => {
     editor.chain().focus().setMark("textStyle", { fontSize: "24px" }).run();
-    expect(editor.getHTML()).toContain("font-size: 24px");
+    // drawn so it grows with the paper zoom; stored as plain px
+    expect(editor.getHTML()).toContain("font-size: calc(24px * var(--zoom, 1))");
     expect(editor.getAttributes("textStyle").fontSize).toBe("24px");
+  });
+
+  it("font size reads back from the HTML it writes, and from plain px", () => {
+    editor.chain().focus().setMark("textStyle", { fontSize: "24px" }).run();
+    const html = editor.getHTML();
+    editor.commands.setContent(html);
+    editor.commands.selectAll();
+    expect(editor.getAttributes("textStyle").fontSize).toBe("24px");
+    editor.commands.setContent('<p><span style="font-size: 30px">x</span></p>');
+    editor.commands.selectAll();
+    expect(editor.getAttributes("textStyle").fontSize).toBe("30px");
   });
 
   it("text colour set and unset", () => {

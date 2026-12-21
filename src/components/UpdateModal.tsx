@@ -1,3 +1,5 @@
+import { primaryBtn, secondaryBtn } from "./ui/styles";
+
 interface UpdateModalProps {
   updateAvailable: {
     version: string;
@@ -24,9 +26,9 @@ export function UpdateModal({
       role="dialog"
       aria-modal="true"
       aria-label="Update available"
-      className="raku-fade fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      className="raku-fade fixed inset-0 z-100 flex items-center justify-center bg-scrim backdrop-blur-sm"
     >
-      <div className="raku-pop mx-4 w-full max-w-sm rounded-2xl border border-app-border bg-app-dropdown p-6 text-app-text shadow-2xl">
+      <div className="raku-pop origin-center mx-4 w-full max-w-sm rounded-2xl border border-app-border bg-app-dropdown p-6 text-app-text shadow-float">
         <h2 className="text-base font-semibold">Update available</h2>
         <p className="mt-1 text-sm text-app-muted">
           Raku {updateAvailable.version} is ready to install.
@@ -42,14 +44,14 @@ export function UpdateModal({
           <button
             onClick={() => setUpdateAvailable(null)}
             disabled={isUpdating}
-            className="flex-1 cursor-pointer rounded-lg bg-app-tertiary px-4 py-2 text-sm font-medium text-app-muted transition-colors hover:text-app-text disabled:opacity-50"
+            className={secondaryBtn}
           >
             Later
           </button>
           <button
             onClick={updateAvailable.downloadAndInstall}
             disabled={isUpdating}
-            className="flex-1 cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className={primaryBtn}
           >
             {isUpdating ? "Updating…" : "Update now"}
           </button>

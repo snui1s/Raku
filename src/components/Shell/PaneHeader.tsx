@@ -1,4 +1,5 @@
 import { Pin } from "lucide-react";
+import { ICON, barBtn } from "../ui/styles";
 
 interface PaneHeaderProps {
   folder: string;
@@ -27,11 +28,10 @@ export function PaneHeader({ folder, title, edited, pinned, onTogglePin, focused
         onClick={onTogglePin}
         aria-label={pinned ? "Unpin tab" : "Pin tab"}
         title={pinned ? "Unpin tab" : "Pin tab"}
-        className={`w-6 h-6 grid place-items-center rounded cursor-pointer transition-colors hover:bg-app-tertiary ${
-          pinned ? "text-accent" : "text-app-muted hover:text-app-text"
-        }`}
+        aria-pressed={pinned}
+        className={barBtn(pinned)}
       >
-        <Pin size={13} className={pinned ? "fill-accent" : ""} />
+        <Pin size={ICON.small} className={pinned ? "fill-accent" : ""} />
       </button>
     </div>
   );

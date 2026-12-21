@@ -14,7 +14,7 @@ const notes: Note[] = [
   { id: "b", title: "Milk run", content: content("nothing here"), createdAt: 0, updatedAt: 5, tags: [] },
 ];
 
-const setup = (commands?: PaletteCommand[]) => {
+const setup = (commands?: PaletteCommand[], onExport = vi.fn()) => {
   const onSelectNote = vi.fn();
   render(
     <CommandPalette
@@ -27,7 +27,7 @@ const setup = (commands?: PaletteCommand[]) => {
       onNewFolder={vi.fn()}
       onToggleTheme={vi.fn()}
       onZen={vi.fn()}
-      onExport={vi.fn()}
+      onExport={onExport}
       commands={commands}
     />
   );
@@ -56,6 +56,18 @@ describe("CommandPalette note search", () => {
     fireEvent.change(input, { target: { value: "milk" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSelectNote).toHaveBeenCalledWith("b");
+  });
+});
+
+describe("CommandPalette export command", () => {
+  it("is called Export or back up, because export and backup live in Settings", () => {
+    const onExport = vi.fn();
+    const { input } = setup(undefined, onExport);
+    fireEvent.change(input, { target: { value: ">export" } });
+    expect(screen.queryByText("Export note")).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Export or back up")).toBeTruthy();
   });
 });
 

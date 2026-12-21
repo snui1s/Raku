@@ -4,7 +4,7 @@ import { SIDE_WIDTH_MAX, SIDE_WIDTH_MIN, clampSideWidth } from "../../utils/side
 interface SideResizerProps {
   width: number; // of the side panel, in rem
   onWidth: (rem: number) => void;
-  onDragging: (dragging: boolean) => void; // the panel should not animate while it follows the pointer
+  onDragging?: (dragging: boolean) => void; // a drag started or ended
   onReset: () => void;
 }
 
@@ -20,7 +20,7 @@ export function SideResizer({ width, onWidth, onDragging, onReset }: SideResizer
     const startWidth = width;
     const px = rootPx();
     document.body.style.cursor = "col-resize";
-    onDragging(true);
+    onDragging?.(true);
 
     const move = (ev: PointerEvent) => onWidth(clampSideWidth(startWidth + (ev.clientX - startX) / px));
     const stop = () => {
@@ -28,7 +28,7 @@ export function SideResizer({ width, onWidth, onDragging, onReset }: SideResizer
       window.removeEventListener("pointerup", stop);
       window.removeEventListener("pointercancel", stop);
       document.body.style.cursor = "";
-      onDragging(false);
+      onDragging?.(false);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", stop);

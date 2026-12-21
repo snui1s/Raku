@@ -122,12 +122,49 @@
   --color-app-text: var(--raku-text);
   --color-app-muted: var(--raku-text-muted);
   --color-app-border: var(--raku-border);
+  --color-on-accent: var(--raku-on-accent);
+  --color-danger: var(--raku-danger);
+  --color-logo: var(--raku-logo);
+  --color-on-danger: var(--raku-on-danger);
+  --color-scrim: var(--raku-scrim);
+
+  /* a faint layered shadow, only for things that float (menus, dialogs) */
+  --shadow-float: var(--raku-shadow-float);
 }
 
 /* ============================================
    DEFAULT COLOR VARIABLES
    ============================================ */
 :root {
+  /* Width of the rail of views on the left. The logo above it and the first button of the header are
+     centred on the same column. */
+  --rail: 2.625rem;
+
+  /* Motion: a response to a click is 100-250ms, leaving is shorter than arriving, and things arrive and
+     leave with ease-out. Components use these, never a literal duration or the browser's default ease. */
+  --motion-press: 150ms;
+  --motion-ui: 160ms;
+  --motion-enter: 180ms;
+  --motion-exit: 120ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* text on the accent colour (a primary button, the running timer): dark by default, because most
+     accents here are light; a theme with a deep accent sets white below. Picked for 4.5:1 or the best there is. */
+  --raku-on-accent: #171717;
+
+  /* the torii in the corner keeps the brand coral in every theme */
+  --raku-logo: #f25c54;
+
+  /* only for actions that destroy something (Delete), never for decoration */
+  --raku-danger: #c0362c;
+  --raku-on-danger: #ffffff;
+  --raku-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.1);
+  /* the notebook margin line between the line numbers and the text */
+  --raku-margin-line: var(--raku-border);
+  /* the dim layer behind a dialog */
+  --raku-scrim: rgb(0 0 0 / 0.35);
+
   /* density of the lists: set from the Density setting (see useSettings) */
   --row: 1.75rem;
   --fs: 0.8125rem;
@@ -163,6 +200,10 @@
   --raku-border: #262626;
   --raku-toolbar-bg: rgba(26, 26, 26, 0.85);
   --raku-dropdown-bg: rgba(20, 20, 20, 0.95);
+  --raku-danger: #f87171;
+  --raku-on-danger: #1a0a0a;
+  --raku-shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --raku-scrim: rgb(0 0 0 / 0.55);
 }
 
 /* ============================================
@@ -171,6 +212,7 @@
 
 /* 0. Mono Minimal 🖤 (Pure Black & White Minimalist) */
 html[data-theme="mono"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #171717;
   --raku-accent-hover: #404040;
   --raku-accent-muted: rgba(0, 0, 0, 0.08);
@@ -185,6 +227,7 @@ html[data-theme="mono"] {
 }
 
 html.dark[data-theme="mono"] {
+  --raku-on-accent: #171717;
   --raku-accent: #ffffff;
   --raku-accent-hover: #d4d4d4;
   --raku-accent-muted: rgba(255, 255, 255, 0.15);
@@ -229,6 +272,7 @@ html.dark[data-theme="classic"] {
 
 /* 2. Matcha Zen 🍵 */
 html[data-theme="matcha"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #38763c;
   --raku-accent-hover: #29572c;
   --raku-accent-muted: rgba(56, 118, 60, 0.15);
@@ -243,6 +287,7 @@ html[data-theme="matcha"] {
 }
 
 html.dark[data-theme="matcha"] {
+  --raku-on-accent: #171717;
   --raku-accent: #52b765;
   --raku-accent-hover: #3e984f;
   --raku-accent-muted: rgba(82, 183, 101, 0.25);
@@ -287,6 +332,7 @@ html.dark[data-theme="sakura"] {
 
 /* 4. Ocean Mist 🌊 */
 html[data-theme="ocean"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #1c7cb0;
   --raku-accent-hover: #125e87;
   --raku-accent-muted: rgba(28, 124, 176, 0.15);
@@ -301,6 +347,7 @@ html[data-theme="ocean"] {
 }
 
 html.dark[data-theme="ocean"] {
+  --raku-on-accent: #171717;
   --raku-accent: #4caee6;
   --raku-accent-hover: #2991cd;
   --raku-accent-muted: rgba(76, 174, 230, 0.25);
@@ -316,6 +363,7 @@ html.dark[data-theme="ocean"] {
 
 /* 5. Lavender Dream 🪻 */
 html[data-theme="lavender"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #683bf0;
   --raku-accent-hover: #4f23d4;
   --raku-accent-muted: rgba(104, 59, 240, 0.15);
@@ -330,6 +378,7 @@ html[data-theme="lavender"] {
 }
 
 html.dark[data-theme="lavender"] {
+  --raku-on-accent: #171717;
   --raku-accent: #9b76fc;
   --raku-accent-hover: #7d50f7;
   --raku-accent-muted: rgba(155, 118, 252, 0.25);
@@ -374,6 +423,7 @@ html.dark[data-theme="sunset"] {
 
 /* 7. Nordic Slate 🪵 */
 html[data-theme="nordic"] {
+  --raku-on-accent: #ffffff;
   --raku-accent: #546e7a;
   --raku-accent-hover: #37474f;
   --raku-accent-muted: rgba(84, 110, 122, 0.15);
@@ -388,6 +438,7 @@ html[data-theme="nordic"] {
 }
 
 html.dark[data-theme="nordic"] {
+  --raku-on-accent: #171717;
   --raku-accent: #90a4ae;
   --raku-accent-hover: #78909c;
   --raku-accent-muted: rgba(144, 164, 174, 0.25);
@@ -406,7 +457,6 @@ body {
   font-family: "IBM Plex Sans", "IBM Plex Sans Thai", "Google Sans", "LINE Seed Sans TH", "LineSeed", "Prompt", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--raku-bg);
   color: var(--raku-text);
-  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
 /* Selection Highlight */
@@ -481,48 +531,85 @@ body {
   color: var(--raku-accent-hover);
 }
 /* ============================================
-   MOTION (transform/opacity only, so it stays smooth)
+   MOTION
+   Entrances are transitions from @starting-style (not keyframes), so a menu opened and closed
+   quickly does not restart from its first frame. Only transform-like properties and opacity move.
+   In a layer, so a Tailwind origin-* utility on the element can set where a popover grows from.
    ============================================ */
-@keyframes raku-pop {
-  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes raku-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes raku-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
-}
-
-.raku-pop {
-  transform-origin: top;
-  animation: raku-pop 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.raku-fade {
-  animation: raku-fade 200ms ease-out both;
-}
-.raku-rise {
-  animation: raku-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-/* Theme / dark-mode switch: fade colours instead of snapping */
-body,
-aside,
-header,
-main {
-  transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .raku-pop,
-  .raku-fade,
-  .raku-rise {
-    animation: none;
+@layer components {
+  /* a menu or popover: grows a little from its trigger (set origin-* on the element) */
+  .raku-pop {
+    transform-origin: top;
+    transition:
+      opacity var(--motion-enter) var(--ease-out),
+      scale var(--motion-enter) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      scale: 0.97;
+    }
   }
-  * {
-    transition-duration: 0.01ms !important;
+  /* a dialog backdrop, or anything that only fades in */
+  .raku-fade {
+    transition: opacity var(--motion-enter) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  /* a small notice that comes up from below */
+  .raku-rise {
+    transition:
+      opacity var(--motion-enter) var(--ease-out),
+      translate var(--motion-enter) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  /* Reduced motion, in tiers: the small pops and slides above become a plain fade, fades and colour
+     changes stay, and the press scale is left out (see the shared button styles). */
+  @media (prefers-reduced-motion: reduce) {
+    .raku-pop,
+    .raku-rise {
+      @starting-style {
+        scale: 1;
+        translate: none;
+      }
+    }
+  }
+  /* the same tiers for Settings > Reduce animations */
+  html.raku-no-motion .raku-pop,
+  html.raku-no-motion .raku-rise {
+    @starting-style {
+      scale: 1;
+      translate: none;
+    }
+  }
+}
+
+/* A theme or dark-mode switch changes every colour at once. Transitions are off for that moment, so
+   parts with different durations do not change at different speeds (see App). */
+html.raku-theme-switching *,
+html.raku-theme-switching *::before,
+html.raku-theme-switching *::after {
+  transition: none !important;
+}
+
+@layer base {
+  /* One focus ring for the whole app, inside the element so a scrolling list does not clip it */
+  :focus-visible {
+    outline: 2px solid var(--raku-accent);
+    outline-offset: -2px;
+  }
+  /* Tailwind gives buttons the default cursor; everything that can be pressed shows the hand */
+  button:not(:disabled),
+  [role="button"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
   }
 }
 
@@ -584,6 +671,10 @@ main {
   align-items: center;
   height: calc(var(--raku-line-height, 1.85) * 1em);
   margin: 0;
+  /* a wider area to click than the box itself (at least 24px), without moving the text */
+  padding-inline: max(0px, calc((24px - 1.05em) / 2));
+  margin-inline: min(0px, calc((1.05em - 24px) / 2));
+  cursor: pointer;
   user-select: none;
 }
 .ProseMirror ul[data-type="taskList"] li > div {
@@ -619,7 +710,8 @@ body.raku-dragging * {
   user-select: none !important;
 }
 
-/* Settings > Reduce animations */
+/* Settings > Reduce animations: a backstop after the tiers above (the user asked for no animation in
+   this app, so it may win). 0.01ms rather than 0s so transitionend and animationend still fire. */
 html.raku-no-motion *,
 html.raku-no-motion *::before,
 html.raku-no-motion *::after {
@@ -654,7 +746,7 @@ svg.lucide {
   border: 3px solid transparent; /* makes the visible thumb 6px wide inside the 12px lane */
   border-radius: 999px;
   background-clip: padding-box;
-  transition: background-color 150ms ease;
+  transition: background-color var(--motion-ui) var(--ease-out);
 }
 *:hover::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb-active);
@@ -675,7 +767,7 @@ svg.lucide {
    ============================================ */
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror {
   counter-reset: raku-line;
-  padding-left: 3.5rem;
+  padding-left: 4rem;
 }
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > * {
   counter-increment: raku-line;
@@ -689,8 +781,8 @@ svg.lucide {
   content: counter(raku-line);
   display: inline-block;
   width: 2.5rem;
-  margin-left: -3.5rem;
-  margin-right: 1rem;
+  margin-left: -4rem;
+  margin-right: 1.5rem;
   text-align: right;
   font: 400 calc(12px * var(--zoom, 1)) ui-monospace, "Cascadia Mono", Consolas, monospace;
   line-height: 1;
@@ -709,7 +801,7 @@ svg.lucide {
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > :not(p, h1, h2, h3, h4)::after {
   content: counter(raku-line);
   position: absolute;
-  left: -3.5rem;
+  left: -4rem;
   top: 0;
   width: 2.5rem;
   text-align: right;
@@ -727,6 +819,18 @@ svg.lucide {
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > .node-codeBlock::after {
   top: 2.5rem;
   line-height: 1.3125rem;
+}
+
+/* A notebook's margin line: thin, down the whole page, 0.5rem after the line numbers (2.5rem wide)
+   and 1rem before the text (4rem in). It is drawn on the scrolling area so it runs past a
+   short note to the bottom and scrolls with the text. 0.5rem is the left padding of the area and of the
+   paper (pl-1 each, see NotePane). */
+main[data-margin-line] {
+  background-image: linear-gradient(var(--raku-margin-line), var(--raku-margin-line));
+  background-repeat: no-repeat;
+  background-size: 1px 100%;
+  background-position: calc(0.5rem + 3rem) 0;
+  background-attachment: local;
 }
 
 [data-gutter="dashes"] .ProseMirror > :is(p, h1, h2, h3, h4)::before,
@@ -770,12 +874,17 @@ svg.lucide {
   background: transparent;
   border: 0;
   border-radius: 3px;
+  min-height: 1.5rem;
   padding: 0.125rem 0.25rem;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.cb-h select:hover { background: var(--raku-bg-secondary); color: var(--raku-text); }
+.cb-h select:focus-visible { background: var(--raku-bg-secondary); color: var(--raku-text); }
+@media (hover: hover) and (pointer: fine) {
+  .cb-h select:hover,
+  .cb-h button:hover { background: var(--raku-bg-secondary); color: var(--raku-text); }
+}
 .cb-h select option { background: var(--raku-dropdown-bg); color: var(--raku-text); }
 .cb-count { margin-left: auto; font-variant-numeric: tabular-nums; }
 .cb-h button {
@@ -789,9 +898,10 @@ svg.lucide {
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: background-color var(--motion-ui) var(--ease-out), color var(--motion-ui) var(--ease-out);
 }
-.cb-h button:hover { background: var(--raku-bg-secondary); color: var(--raku-text); }
-.cb-h button.failed { color: #dc2626; }
+.cb-h button:focus-visible { background: var(--raku-bg-secondary); color: var(--raku-text); }
+.cb-h button.failed { color: var(--raku-danger); }
 .cb-body { display: flex; align-items: flex-start; }
 .cb-gutter {
   flex: none;
