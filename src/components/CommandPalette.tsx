@@ -121,8 +121,8 @@ export function CommandPalette({
       },
       {
         key: "a-export",
-        label: "Export note",
-        hint: ".md / PDF",
+        label: "Export or back up",
+        hint: "in Settings",
         icon: <Download size={16} />,
         run: onExport,
       },
