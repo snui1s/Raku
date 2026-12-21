@@ -4,7 +4,6 @@ import {
   Palette,
   Check,
   Maximize2,
-  Timer,
   Minus,
   Plus,
   Save,
@@ -106,10 +105,9 @@ export function Header({
         )}
         <button
           onClick={startPomodoro}
-          className="flex items-center gap-1.5 px-2.5 h-full tabular-nums"
+          className="flex items-center px-2.5 h-full tabular-nums"
           title={isRunning ? "Stop focus timer" : "Start focus timer"}
         >
-          <Timer size={14} />
           {formatPomodoro()}
         </button>
         {!isRunning && (
