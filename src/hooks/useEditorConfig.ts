@@ -2,11 +2,12 @@ import { useEditor } from "@tiptap/react";
 import { createEditorExtensions } from "../utils/editorExtensions";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ResizableImage } from "../components/ResizableImage";
+import { CodeBlockView } from "../components/Editor/CodeBlockView";
 import { saveImage } from "../utils/imageUtils";
 
-export function useEditorConfig() {
+export function useEditorConfig(options: { autofocus?: boolean } = {}) {
   const editor = useEditor({
-    extensions: createEditorExtensions(ReactNodeViewRenderer(ResizableImage)),
+    extensions: createEditorExtensions(ReactNodeViewRenderer(ResizableImage), ReactNodeViewRenderer(CodeBlockView)),
     content: "",
     editorProps: {
       attributes: {
@@ -82,7 +83,7 @@ export function useEditorConfig() {
         return false;
       },
     },
-    autofocus: true,
+    autofocus: options.autofocus ?? true,
   });
 
   return editor;

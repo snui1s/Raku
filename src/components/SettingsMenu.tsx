@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Settings as SettingsIcon, RotateCcw, Check } from "lucide-react";
 import {
   AUTOSAVE_DELAYS,
+  GUTTERS,
   LINE_HEIGHTS,
   PaperWidth,
   Settings,
@@ -228,6 +229,14 @@ export function SettingsMenu({
                 value={settings.paperWidth}
                 options={WIDTHS}
                 onChange={(v) => update({ paperWidth: v })}
+              />
+            </Row>
+            <Row label="Line gutter">
+              <Segmented
+                label="Line gutter"
+                value={settings.gutter}
+                options={GUTTERS}
+                onChange={(v) => update({ gutter: v })}
               />
             </Row>
             <Row label="Line spacing">
