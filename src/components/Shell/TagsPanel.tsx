@@ -19,7 +19,7 @@ export function TagsPanel({ notes, activeId, onOpen }: TagsPanelProps) {
   const shown = q ? all.filter((t) => tagKey(t.tag).includes(q)) : all;
 
   return (
-    <div className="flex flex-col min-h-0 flex-1">
+    <aside className="w-full shrink-0 min-h-0 flex flex-col border-r bg-app-sidebar border-app-border" aria-label="Tags">
       <div className="px-3 pt-2.5 pb-1.5 text-[0.625rem] font-bold uppercase tracking-wider text-app-muted">Tags</div>
       <label className="mx-2 mb-1.5 flex items-center gap-2 px-2.5 h-7 rounded border border-app-border bg-app-main text-app-muted focus-within:border-accent">
         <Search size={12} aria-hidden="true" />
@@ -79,6 +79,6 @@ export function TagsPanel({ notes, activeId, onOpen }: TagsPanelProps) {
           );
         })}
       </div>
-    </div>
+    </aside>
   );
 }

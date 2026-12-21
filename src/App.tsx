@@ -11,6 +11,8 @@ import { Rail, type SideView } from "./components/Shell/Rail";
 import { SearchPanel } from "./components/Shell/SearchPanel";
 import { OutlinePanel } from "./components/Shell/OutlinePanel";
 import { TagsPanel } from "./components/Shell/TagsPanel";
+import { SideResizer } from "./components/Shell/SideResizer";
+import { useSideWidth } from "./hooks/useSideWidth";
 import { NotePane, type PaneState } from "./components/Pane/NotePane";
 import { Splitter } from "./components/Pane/Splitter";
 import { StatusBar } from "./components/Shell/StatusBar";
@@ -118,6 +120,10 @@ function App() {
 
   // Where the notes are: one pane, side by side or stacked. Zen mode and a narrow window show one.
   const narrow = useNarrow();
+
+  // Width of the side panel: dragged by the user, kept between runs
+  const { width: sideWidth, setWidth: setSideWidth, reset: resetSideWidth } = useSideWidth();
+  const [resizingSide, setResizingSide] = useState(false);
   const layout: Layout = zenMode || narrow ? "single" : workspace.layout;
   const focusedPane: 0 | 1 = layout === "single" ? 0 : workspace.active;
   // With one pane on screen it shows the focused note, whichever pane that was
@@ -454,8 +460,10 @@ function App() {
 
         {/* Sidebar (hidden in Zen Mode) */}
         <div
-          className="shrink-0 flex overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
-          style={{ width: !zenMode && sidebarOpen ? "15.5rem" : 0 }}
+          className={`shrink-0 flex overflow-hidden ${
+            resizingSide ? "" : "transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          }`}
+          style={{ width: !zenMode && sidebarOpen ? `${sideWidth}rem` : 0 }}
           aria-hidden={zenMode || !sidebarOpen}
           inert={zenMode || !sidebarOpen}
         >
@@ -489,6 +497,10 @@ function App() {
             <TagsPanel notes={notes} activeId={focusedId} onOpen={openNote} />
           )}
         </div>
+
+        {!zenMode && sidebarOpen && (
+          <SideResizer width={sideWidth} onWidth={setSideWidth} onDragging={setResizingSide} onReset={resetSideWidth} />
+        )}
 
         {/* The notes: one pane, or two side by side or stacked */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col relative">
