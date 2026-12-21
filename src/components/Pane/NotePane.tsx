@@ -38,6 +38,13 @@ interface NotePaneProps {
   style?: CSSProperties;
 }
 
+/** True when a click on the note's paper should put the caret in the editor: on the empty paper around
+ * the text, but not inside the editor and not on a control. */
+export function clickNeedsEditorFocus(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return !target.closest(".ProseMirror, button, input, select, textarea, a, label");
+}
+
 /** One note in its own editor, with its own autosave. */
 export function NotePane({
   index,
@@ -127,9 +134,10 @@ export function NotePane({
           <main
             ref={main}
             className="flex-1 overflow-y-auto pl-1 pr-6 pb-16 cursor-text"
-            onClick={() => {
-              // Focus editor when clicking on the main area
-              editor?.chain().focus().run();
+            onClick={(e) => {
+              // A click on the empty paper puts the caret in the note. Not a click inside the note: the editor
+              // handles that, and a control there (the code language list) would lose its focus and close.
+              if (clickNeedsEditorFocus(e.target)) editor?.chain().focus().run();
             }}
           >
             <div
