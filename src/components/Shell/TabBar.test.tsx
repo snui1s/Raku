@@ -12,9 +12,9 @@ const tabs: TabInfo[] = [
   { id: "c", title: "", pinned: false, dirty: false },
 ];
 
-const setup = (activeId: string | null = "b", over: { layout?: Layout; alsoShownId?: string | null } = {}) => {
+const setup = (activeId: string | null = "b", over: { layout?: Layout; alsoShownId?: string | null; narrow?: boolean } = {}) => {
   const handlers = { onSelect: vi.fn(), onClose: vi.fn(), onNew: vi.fn(), onLayout: vi.fn() };
-  render(<TabBar tabs={tabs} activeId={activeId} layout={over.layout ?? "single"} alsoShownId={over.alsoShownId} {...handlers} />);
+  render(<TabBar tabs={tabs} activeId={activeId} layout={over.layout ?? "single"} alsoShownId={over.alsoShownId} narrow={over.narrow} {...handlers} />);
   return handlers;
 };
 
@@ -86,6 +86,25 @@ describe("TabBar", () => {
     expect(onLayout).toHaveBeenCalledWith("rows");
     fireEvent.click(screen.getByRole("button", { name: "One pane" }));
     expect(onLayout).toHaveBeenLastCalledWith("single");
+  });
+
+  it("turns off the two-pane layouts in a window that is too narrow, and says why", () => {
+    const { onLayout } = setup("b", { narrow: true });
+    for (const name of ["Side by side", "Stacked"]) {
+      const button = screen.getByRole("button", { name }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute("title")).toBe("Needs a window at least 900px wide");
+      fireEvent.click(button);
+    }
+    expect(onLayout).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "One pane" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("keeps every layout available in a window that is wide enough", () => {
+    setup("b", { narrow: false });
+    for (const name of ["One pane", "Side by side", "Stacked"]) {
+      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(false);
+    }
   });
 
   it("names the shortcut in the layout buttons", () => {

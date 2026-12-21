@@ -51,8 +51,8 @@ export function StatusBar({ editor, path, dirty, version }: StatusBarProps) {
       <span>
         Ln {line}, Col {col}
       </span>
-      <span>{stats.words} words</span>
-      <span>{stats.chars} chars</span>
+      <span>{stats.words === 1 ? "1 word" : `${stats.words} words`}</span>
+      <span>{stats.chars === 1 ? "1 char" : `${stats.chars} chars`}</span>
       <span className="flex-1" />
       <span>Raku v{version}</span>
     </footer>

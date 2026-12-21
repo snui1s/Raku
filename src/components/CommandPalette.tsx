@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { Note, Folder } from "../hooks/useNotes";
 import { indexNotes, searchNotes } from "../utils/noteSearch";
+import { shortcut } from "../utils/platform";
 
 // A command that only shows when the query starts with ">" (Ctrl+K, then >)
 export interface PaletteCommand {
@@ -114,7 +115,7 @@ export function CommandPalette({
       {
         key: "a-zen",
         label: "Zen mode",
-        hint: "Ctrl+Shift+Z",
+        hint: shortcut("Mod+Shift+Z"),
         icon: <Maximize2 size={16} />,
         run: onZen,
       },

@@ -8,9 +8,10 @@ import {
   readFile,
   writeFile,
 } from "@tauri-apps/plugin-fs";
+import { parseTags, tagsToText } from "../utils/tags";
 
 const IMAGES_DIR = "images";
-const BACKUP_VERSION = 2;
+const BACKUP_VERSION = 3; // 2 added folders, 3 added tags; an older app restores a newer backup and just leaves out what it does not know
 
 interface BackupNote {
   id: string;
@@ -23,6 +24,7 @@ interface BackupNote {
   font_family: string | null;
   font_size: number | null;
   folder_id?: string | null;
+  tags?: unknown; // JSON text in the database; absent in backups made before tags existed
 }
 
 interface BackupFolder {
@@ -36,6 +38,10 @@ interface BackupFolder {
 // Safe file name inside the images folder (no path separators, and not only dots: "." and ".." are
 // folders, and Windows drops trailing dots)
 const isSafeImageName = (name: string) => /^[\w.-]+$/.test(name) && !/^\.+$/.test(name);
+
+// The tags of a backed up note as the text the database stores (JSON list); anything unreadable is no tags
+const backupTags = (value: unknown): string =>
+  Array.isArray(value) ? tagsToText(value) : tagsToText(parseTags(value));
 
 /** Build a .zip containing every note (notes.json) and every image. */
 export async function createBackup(): Promise<{ blob: Blob; filename: string }> {
@@ -114,8 +120,8 @@ export async function restoreBackup(file: File): Promise<number> {
   for (const n of notes) {
     await db.execute(
       `INSERT OR REPLACE INTO notes
-        (id, title, content, created_at, updated_at, is_manual_title, is_pinned, font_family, font_size, folder_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        (id, title, content, created_at, updated_at, is_manual_title, is_pinned, font_family, font_size, folder_id, tags)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
       [
         n.id,
         n.title ?? "Untitled",
@@ -127,6 +133,7 @@ export async function restoreBackup(file: File): Promise<number> {
         n.font_family ?? "LineSeed",
         n.font_size ?? 16,
         n.folder_id ?? null,
+        backupTags(n.tags),
       ]
     );
   }

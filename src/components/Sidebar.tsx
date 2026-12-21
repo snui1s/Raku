@@ -1,4 +1,5 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Plus,
   Pencil,
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   FolderPlus,
   FolderInput,
+  MoreHorizontal,
   Search,
   PanelLeftClose,
   FilePlus2,
@@ -14,6 +16,7 @@ import {
   FileText,
 } from "lucide-react";
 import { Note, Folder } from "../hooks/useNotes";
+import { shortcut } from "../utils/platform";
 
 interface SidebarProps {
   notes: Note[];
@@ -55,6 +58,11 @@ const formatNoteDate = (ts: number) => {
 const smallBtn =
   "p-1 rounded transition-all text-app-muted hover:text-accent hover:bg-app-main";
 
+type NoteSection = "pinned" | "list";
+
+const menuItem =
+  "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-app-text hover:bg-app-tertiary focus-visible:bg-app-tertiary focus-visible:outline-none";
+
 const sectionLabel =
   "px-3 pt-3 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-app-muted";
 
@@ -92,7 +100,16 @@ export function Sidebar({
   const [newFolderName, setNewFolderName] = useState("");
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
   const [folderRename, setFolderRename] = useState("");
-  const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
+  // The "…" menu of a note: which note it belongs to, and whether it shows the actions or the folders to move to
+  const [noteMenu, setNoteMenu] = useState<{
+    id: string;
+    section: NoteSection;
+    view: "actions" | "move";
+    // where the "…" button is, so the menu can sit under it
+    anchor: { top: number; bottom: number; right: number };
+  } | null>(null);
+  // The menu is drawn on top of everything (a folder hides what spills out of it). It opens upward when there is no room below.
+  const [flipUp, setFlipUp] = useState(false);
   const [pendingDeleteFolder, setPendingDeleteFolder] = useState<string | null>(
     null,
   );
@@ -211,15 +228,67 @@ export function Sidebar({
   }, [openFolders]);
 
   useEffect(() => {
-    if (!moveMenuFor) return;
+    if (!noteMenu) return;
     const close = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMoveMenuFor(null);
-      }
+      const target = e.target as Element;
+      // a press on any "…" button is handled by the button itself (it toggles its own menu)
+      if (menuRef.current?.contains(target) || target.closest?.("[data-note-menu-button]")) return;
+      setNoteMenu(null);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
-  }, [moveMenuFor]);
+  }, [noteMenu]);
+
+  // Put the focus on the first item whenever the menu opens or changes what it shows
+  const menuView = noteMenu ? `${noteMenu.section}:${noteMenu.id}/${noteMenu.view}` : null;
+  useEffect(() => {
+    if (menuView) menuRef.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
+  }, [menuView]);
+
+  useLayoutEffect(() => {
+    if (!menuView || !menuRef.current) return;
+    setFlipUp(menuRef.current.getBoundingClientRect().bottom > window.innerHeight - 8);
+  }, [menuView]);
+
+  // The menu does not move with the list, so a scroll or a resize closes it
+  useEffect(() => {
+    if (!noteMenu) return;
+    const close = () => setNoteMenu(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [noteMenu]);
+
+  const closeNoteMenu = (focusButton = false) => {
+    const key = noteMenu ? `${noteMenu.section}:${noteMenu.id}` : null;
+    setNoteMenu(null);
+    if (focusButton && key) {
+      document.querySelector<HTMLElement>(`[data-note-menu-button="${CSS.escape(key)}"]`)?.focus();
+    }
+  };
+
+  const onMenuKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeNoteMenu(true);
+      return;
+    }
+    const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
+    if (items.length === 0) return;
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    let next: number;
+    if (e.key === "ArrowDown") next = (at + 1) % items.length;
+    else if (e.key === "ArrowUp") next = (at - 1 + items.length) % items.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = items.length - 1;
+    else return;
+    e.preventDefault();
+    items[next].focus();
+  };
 
   const byRecent = (a: Note, b: Note) => b.updatedAt - a.updatedAt;
   const pinnedNotes = notes.filter((n) => n.isPinned).sort(byRecent);
@@ -252,10 +321,12 @@ export function Sidebar({
       : "outline outline-1 outline-dashed outline-app-border";
   };
 
-  const renderNoteItem = (note: Note) => {
+  // A pinned note is listed twice (under Pinned, and where it lives), so a menu belongs to one of the two rows
+  const renderNoteItem = (note: Note, section: NoteSection) => {
     // While dragging, the open note drops its highlight so only the drop zones stand out
     const active = note.id === activeNoteId && !drag;
     const isDragged = drag?.id === note.id;
+    const menuOpen = noteMenu?.id === note.id && noteMenu.section === section;
     return (
       <div key={note.id} className="group relative flex items-center gap-0.5">
         <button
@@ -265,7 +336,7 @@ export function Sidebar({
             if (e.altKey && onOpenBeside) onOpenBeside(note.id);
             else handleSelectNote(note.id);
           }}
-          className={`flex-1 min-w-0 text-left pl-3 pr-2 h-7 rounded text-[0.8125rem] transition-colors flex items-center gap-1.5 ${
+          className={`flex-1 min-w-0 text-left pl-3 pr-2 h-(--row) rounded text-(length:--fs) transition-colors flex items-center gap-1.5 ${
             isDragged
               ? "opacity-40 outline outline-1 outline-dashed outline-app-border "
               : ""
@@ -303,91 +374,131 @@ export function Sidebar({
           ) : (
             <>
               <span className="min-w-0 flex-1 truncate">{note.title || "Untitled"}</span>
-              <span className="shrink-0 font-mono text-[0.65625rem] font-normal text-app-muted group-hover:opacity-0">
+              <span className="shrink-0 font-mono text-[0.65625rem] font-normal text-app-muted group-hover:opacity-0 group-focus-within:opacity-0">
                 {formatNoteDate(note.updatedAt)}
               </span>
             </>
           )}
         </button>
 
-        <div className="absolute right-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 in-[.raku-dragging]:hidden bg-app-sidebar rounded px-0.5">
-          {onOpenBeside && (
-            <button
-              onClick={() => onOpenBeside(note.id)}
-              className={smallBtn}
-              title="Open in the other pane (Alt+click)"
-              aria-label="Open in the other pane"
-            >
-              <Columns2 size={12} />
-            </button>
-          )}
-          <button
-            onClick={() => togglePinNote(note.id)}
-            className={smallBtn}
-            title={note.isPinned ? "Unpin" : "Pin to top"}
-          >
-            <Pin
-              size={12}
-              className={note.isPinned ? "fill-accent text-accent" : ""}
-            />
-          </button>
-          <button
-            onClick={() =>
-              setMoveMenuFor(moveMenuFor === note.id ? null : note.id)
-            }
-            className={smallBtn}
-            title="Move to folder"
-          >
-            <FolderInput size={12} />
-          </button>
-          <button
-            onClick={() => {
-              setRenameValue(note.title || "");
-              setRenamingNoteId(note.id);
-            }}
-            className={smallBtn}
-            title="Rename"
-          >
-            <Pencil size={12} />
-          </button>
-          <button
-            onClick={() => deleteNote(note.id)}
-            className={`${smallBtn} hover:!text-red-500`}
-            title="Delete"
-          >
-            <Trash2 size={12} />
-          </button>
-        </div>
+        <button
+          data-note-menu-button={`${section}:${note.id}`}
+          onClick={(e) => {
+            if (menuOpen) return setNoteMenu(null);
+            const r = e.currentTarget.getBoundingClientRect();
+            setFlipUp(false);
+            setNoteMenu({ id: note.id, section, view: "actions", anchor: { top: r.top, bottom: r.bottom, right: r.right } });
+          }}
+          aria-label="Note actions"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          title="Note actions"
+          className={`${smallBtn} absolute right-1 bg-app-sidebar opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 in-[.raku-dragging]:hidden`}
+        >
+          <MoreHorizontal size={14} />
+        </button>
 
-        {moveMenuFor === note.id && (
+        {menuOpen &&
+          createPortal(
           <div
             ref={menuRef}
-            className="absolute right-1 top-full mt-1 z-50 min-w-[10.625rem] p-1.5 rounded-xl border border-app-border bg-app-dropdown backdrop-blur-xl shadow-2xl text-xs raku-pop"
+            role="menu"
+            aria-label={`Actions for ${note.title || "Untitled"}`}
+            onKeyDown={onMenuKeyDown}
+            style={{
+              position: "fixed",
+              right: window.innerWidth - noteMenu.anchor.right,
+              ...(flipUp
+                ? { bottom: window.innerHeight - noteMenu.anchor.top + 4 }
+                : { top: noteMenu.anchor.bottom + 4 }),
+            }}
+            className="z-50 min-w-[10.625rem] p-1.5 rounded-xl border border-app-border bg-app-dropdown backdrop-blur-xl shadow-2xl text-xs raku-pop"
           >
-            <div className="px-2 py-1 text-[0.625rem] font-bold uppercase tracking-wider text-app-muted">
-              Move to
-            </div>
-            {moveTargets.map((f) => (
-              <button
-                key={f.id ?? "inbox"}
-                onClick={() => {
-                  moveNote(note.id, f.id);
-                  setMoveMenuFor(null);
-                }}
-                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left hover:bg-app-tertiary ${
-                  (note.folderId ?? null) === f.id
-                    ? "text-accent font-semibold"
-                    : "text-app-text"
-                }`}
-              >
-                <span
-                  className="w-2 h-2 rounded-[3px] shrink-0"
-                  style={{ background: f.color }}
-                />
-                <span className="truncate">{f.name}</span>
-              </button>
-            ))}
-          </div>
+            {noteMenu.view === "actions" ? (
+              <>
+                {onOpenBeside && (
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      onOpenBeside(note.id);
+                      closeNoteMenu();
+                    }}
+                    className={menuItem}
+                  >
+                    <Columns2 size={13} />
+                    Open in the other pane
+                  </button>
+                )}
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    togglePinNote(note.id);
+                    closeNoteMenu();
+                  }}
+                  className={menuItem}
+                >
+                  <Pin size={13} className={note.isPinned ? "fill-accent text-accent" : ""} />
+                  {note.isPinned ? "Unpin" : "Pin to top"}
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => setNoteMenu({ ...noteMenu, view: "move" })}
+                  className={menuItem}
+                >
+                  <FolderInput size={13} />
+                  Move to folder
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    setRenameValue(note.title || "");
+                    setRenamingNoteId(note.id);
+                    closeNoteMenu();
+                  }}
+                  className={menuItem}
+                >
+                  <Pencil size={13} />
+                  Rename
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    deleteNote(note.id);
+                    closeNoteMenu();
+                  }}
+                  className={`${menuItem} text-red-500!`}
+                >
+                  <Trash2 size={13} />
+                  Delete
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="px-2 py-1 text-[0.625rem] font-bold uppercase tracking-wider text-app-muted">
+                  Move to
+                </div>
+                {moveTargets.map((f) => {
+                  const here = (note.folderId ?? null) === f.id;
+                  return (
+                    <button
+                      key={f.id ?? "inbox"}
+                      role="menuitemradio"
+                      aria-checked={here}
+                      onClick={() => {
+                        moveNote(note.id, f.id);
+                        closeNoteMenu();
+                      }}
+                      className={`${menuItem} ${here ? "text-accent font-semibold" : ""}`}
+                    >
+                      <span className="w-2 h-2 rounded-[3px] shrink-0" style={{ background: f.color }} />
+                      <span className="truncate">{f.name}</span>
+                    </button>
+                  );
+                })}
+              </>
+            )}
+          </div>,
+          document.body
         )}
       </div>
     );
@@ -420,7 +531,7 @@ export function Sidebar({
       >
         <Search size={12} />
         Search or jump to
-        <kbd className="ml-auto text-[0.625rem] font-mono px-1 rounded border border-app-border">Ctrl K</kbd>
+        <kbd className="ml-auto text-[0.625rem] font-mono px-1 rounded border border-app-border">{shortcut("Mod+K")}</kbd>
       </button>
 
       {/* List */}
@@ -432,7 +543,7 @@ export function Sidebar({
         {pinnedNotes.length > 0 && (
           <section>
             <div className={sectionLabel}>Pinned</div>
-            <div className="space-y-0.5">{pinnedNotes.map(renderNoteItem)}</div>
+            <div className="space-y-0.5">{pinnedNotes.map((n) => renderNoteItem(n, "pinned"))}</div>
           </section>
         )}
 
@@ -480,7 +591,7 @@ export function Sidebar({
                     onClick={() =>
                       setOpenFolders((p) => ({ ...p, [folder.id]: !open }))
                     }
-                    className="flex-1 min-w-0 flex items-center gap-2 px-2.5 h-7 rounded text-[0.8125rem] font-semibold text-app-text hover:bg-app-tertiary transition-colors"
+                    className="flex-1 min-w-0 flex items-center gap-2 px-2.5 h-(--row) rounded text-(length:--fs) font-semibold text-app-text hover:bg-app-tertiary transition-colors"
                     aria-expanded={open}
                   >
                     <ChevronRight
@@ -580,7 +691,7 @@ export function Sidebar({
                       </p>
                     ) : (
                       <div className="space-y-0.5">
-                        {items.map(renderNoteItem)}
+                        {items.map((n) => renderNoteItem(n, "list"))}
                       </div>
                     )}
                   </div>
@@ -597,7 +708,7 @@ export function Sidebar({
           >
             <div className={sectionLabel}>Inbox</div>
             <div className="space-y-0.5 min-h-8">
-              {inboxNotes.map(renderNoteItem)}
+              {inboxNotes.map((n) => renderNoteItem(n, "list"))}
               {drag && inboxNotes.length === 0 && (
                 <p className="px-3 py-1.5 text-xs text-app-muted">
                   Drop here to remove from folder

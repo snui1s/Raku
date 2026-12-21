@@ -128,6 +128,9 @@
    DEFAULT COLOR VARIABLES
    ============================================ */
 :root {
+  /* density of the lists: set from the Density setting (see useSettings) */
+  --row: 1.75rem;
+  --fs: 0.8125rem;
   /* code colours (the commands and keywords use the accent) */
   --raku-tk-flag: #2a56b8;
   --raku-tk-str: #2d7a35;

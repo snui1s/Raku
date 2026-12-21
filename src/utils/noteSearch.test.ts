@@ -11,6 +11,7 @@ const note = (id: string, title: string, content: string, updatedAt = 1): Note =
   content,
   createdAt: 0,
   updatedAt,
+  tags: [],
 });
 
 describe("noteText", () => {

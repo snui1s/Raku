@@ -14,6 +14,7 @@ const note: Note = {
   createdAt: 1,
   updatedAt: 1_700_000_000_000,
   folderId: null,
+  tags: [],
 };
 
 const setup = (over: Partial<React.ComponentProps<typeof NotePane>> = {}, settings: Settings = DEFAULT_SETTINGS) => {
@@ -32,12 +33,37 @@ const setup = (over: Partial<React.ComponentProps<typeof NotePane>> = {}, settin
     onFocus: vi.fn(),
     onTogglePin: vi.fn(),
     onNewNote: vi.fn(),
+    onTags: vi.fn(),
     onState,
     ...over,
   };
   const view = render(<NotePane {...props} />);
   return { ...props, onState, ...view };
 };
+
+describe("NotePane tags", () => {
+  it("shows the tags of the note, and saves a new one through onTags", async () => {
+    const { onTags } = setup({ note: { ...note, tags: ["docker"] } });
+    expect(screen.getByRole("list", { name: "Tags" }).textContent).toContain("docker");
+    fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+    const box = screen.getByRole("combobox", { name: "New tag" });
+    fireEvent.change(box, { target: { value: "ด่วน" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onTags).toHaveBeenCalledWith(["docker", "ด่วน"]);
+    await waitFor(() => expect(screen.getByText("hello pane")).toBeTruthy());
+  });
+
+  it("offers the tags of other notes while typing", () => {
+    setup({ tagSuggestions: ["work", "docker"] });
+    fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+    expect([...document.querySelectorAll("datalist option")].map((o) => o.getAttribute("value"))).toEqual(["work", "docker"]);
+  });
+
+  it("hides the tags in zen mode", () => {
+    setup({ zen: true, note: { ...note, tags: ["docker"] } });
+    expect(screen.queryByRole("list", { name: "Tags" })).toBeNull();
+  });
+});
 
 describe("NotePane", () => {
   it("shows the note in an editor, under a header with its place", async () => {

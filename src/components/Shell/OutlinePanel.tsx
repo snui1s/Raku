@@ -70,7 +70,7 @@ export function OutlinePanel({ editor }: OutlinePanelProps) {
                   aria-current={i === current ? "location" : undefined}
                   title={item.text}
                   style={{ paddingLeft: `${0.75 + (item.level - top) * 0.75}rem` }}
-                  className={`w-full text-left pr-3 h-7 flex items-center cursor-pointer truncate text-[0.8125rem] transition-colors hover:bg-app-tertiary ${
+                  className={`w-full text-left pr-3 h-(--row) flex items-center cursor-pointer truncate text-(length:--fs) transition-colors hover:bg-app-tertiary ${
                     i === current
                       ? "bg-accent/15 font-medium text-app-text shadow-[inset_2px_0_0_var(--color-accent)]"
                       : item.level === top

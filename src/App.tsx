@@ -10,15 +10,21 @@ import { TabBar, type TabInfo } from "./components/Shell/TabBar";
 import { Rail, type SideView } from "./components/Shell/Rail";
 import { SearchPanel } from "./components/Shell/SearchPanel";
 import { OutlinePanel } from "./components/Shell/OutlinePanel";
+import { TagsPanel } from "./components/Shell/TagsPanel";
+import { SideResizer } from "./components/Shell/SideResizer";
+import { useSideWidth } from "./hooks/useSideWidth";
 import { NotePane, type PaneState } from "./components/Pane/NotePane";
 import { Splitter } from "./components/Pane/Splitter";
 import { StatusBar } from "./components/Shell/StatusBar";
 import { UpdateModal } from "./components/UpdateModal";
+import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { ExportMenu } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import { ZOOM_STEP } from "./utils/settings";
+import { shortcut } from "./utils/platform";
+import { countTags } from "./utils/tags";
 
 // Hooks
 import { useAppUpdate } from "./hooks/useAppUpdate";
@@ -97,6 +103,7 @@ function App() {
     selectNote,
     renameNote,
     togglePinNote,
+    setTags,
     createFolder,
     renameFolder,
     deleteFolder,
@@ -113,6 +120,10 @@ function App() {
 
   // Where the notes are: one pane, side by side or stacked. Zen mode and a narrow window show one.
   const narrow = useNarrow();
+
+  // Width of the side panel: dragged by the user, kept between runs
+  const { width: sideWidth, setWidth: setSideWidth, reset: resetSideWidth } = useSideWidth();
+  const [resizingSide, setResizingSide] = useState(false);
   const layout: Layout = zenMode || narrow ? "single" : workspace.layout;
   const focusedPane: 0 | 1 = layout === "single" ? 0 : workspace.active;
   // With one pane on screen it shows the focused note, whichever pane that was
@@ -202,12 +213,13 @@ function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
         e.preventDefault();
-        dispatch({ type: "layout", layout: next[workspace.layout] });
+        // A window that is too narrow shows one pane whatever the layout, so there is nothing to cycle
+        if (!narrow) dispatch({ type: "layout", layout: next[workspace.layout] });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [workspace.layout, dispatch]);
+  }, [workspace.layout, narrow, dispatch]);
 
   // Command palette (Ctrl+K)
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -221,6 +233,18 @@ function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // New note (Ctrl+N), the same as the + in the tab bar. The settings menu lists this shortcut.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        void createNote(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [createNote]);
 
   const folderNameOf = (id?: string | null) =>
     folders.find((f) => f.id === id)?.name ?? "Inbox";
@@ -296,20 +320,33 @@ function App() {
     }
   }, [isLoaded, notes.length, createNote]);
 
+  // Every tag in use, for the suggestions while typing a tag
+  const tagNames = useMemo(() => countTags(notes).map((t) => t.tag), [notes]);
+
+  // Deleting a note asks first. Nothing can bring a deleted note back.
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const noteToDelete = pendingDelete ? notes.find((n) => n.id === pendingDelete) ?? null : null;
+
   // What Ctrl+K offers after a ">"
   const paletteCommands = useMemo<PaletteCommand[]>(
     () => [
-      { key: "c-save", label: "Save the note", hint: "Ctrl+S", run: () => void saveNow() },
-      { key: "c-find", label: "Find in this note", hint: "Ctrl+F", run: () => setFindPane(focusedPane) },
-      { key: "c-search", label: "Search all notes", hint: "Ctrl+Shift+F", run: () => showView("search") },
+      { key: "c-save", label: "Save the note", hint: shortcut("Mod+S"), run: () => void saveNow() },
+      { key: "c-find", label: "Find in this note", hint: shortcut("Mod+F"), run: () => setFindPane(focusedPane) },
+      { key: "c-search", label: "Search all notes", hint: shortcut("Mod+Shift+F"), run: () => showView("search") },
       { key: "c-notes", label: "Show the notes panel", run: () => showView("notes") },
       { key: "c-outline", label: "Show the outline", run: () => showView("outline") },
+      { key: "c-tags", label: "Show the tags", run: () => showView("tags") },
       { key: "c-side", label: sidebarOpen ? "Hide the side panel" : "Show the side panel", run: () => setSidebarOpen((o) => !o) },
-      { key: "c-one", label: "Layout: one pane", hint: "Ctrl+\\", run: () => dispatch({ type: "layout", layout: "single" }) },
-      { key: "c-cols", label: "Layout: side by side", run: () => dispatch({ type: "layout", layout: "cols" }) },
-      { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
+      { key: "c-one", label: "Layout: one pane", hint: shortcut("Mod+\\"), run: () => dispatch({ type: "layout", layout: "single" }) },
+      // Two panes need a wide window
+      ...(narrow
+        ? []
+        : [
+            { key: "c-cols", label: "Layout: side by side", run: () => dispatch({ type: "layout", layout: "cols" }) },
+            { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
+          ]),
     ],
-    [saveNow, focusedPane, showView, sidebarOpen, dispatch]
+    [saveNow, focusedPane, showView, sidebarOpen, narrow, dispatch]
   );
 
   if (loadError) {
@@ -340,6 +377,18 @@ function App() {
         </div>
       )}
 
+      <ConfirmDialog
+        open={noteToDelete !== null}
+        title="Delete this note?"
+        message={`"${noteToDelete?.title || "Untitled"}" will be deleted for good. This cannot be undone.`}
+        confirmLabel="Delete note"
+        onConfirm={() => {
+          if (pendingDelete) void deleteNote(pendingDelete);
+          setPendingDelete(null);
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
+
       {/* Update Available Modal */}
       <UpdateModal
         updateAvailable={updateAvailable}
@@ -357,7 +406,8 @@ function App() {
             onSelect={openNote}
             onClose={(id) => dispatch({ type: "close", id })}
             onNew={() => createNote(null)}
-            layout={workspace.layout}
+            layout={layout}
+            narrow={narrow}
             onLayout={(l) => dispatch({ type: "layout", layout: l })}
             alsoShownId={layout === "single" ? null : paneNotes[1 - focusedPane]}
           />
@@ -410,8 +460,10 @@ function App() {
 
         {/* Sidebar (hidden in Zen Mode) */}
         <div
-          className="shrink-0 flex overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
-          style={{ width: !zenMode && sidebarOpen ? "15.5rem" : 0 }}
+          className={`shrink-0 flex overflow-hidden ${
+            resizingSide ? "" : "transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+          }`}
+          style={{ width: !zenMode && sidebarOpen ? `${sideWidth}rem` : 0 }}
           aria-hidden={zenMode || !sidebarOpen}
           inert={zenMode || !sidebarOpen}
         >
@@ -428,7 +480,7 @@ function App() {
               setRenameValue={setRenameValue}
               setRenamingNoteId={setRenamingNoteId}
               renameNote={renameNote}
-              deleteNote={deleteNote}
+              deleteNote={(id) => setPendingDelete(id)}
               togglePinNote={togglePinNote}
               moveNote={moveNote}
               createFolder={createFolder}
@@ -439,10 +491,16 @@ function App() {
             />
           ) : sideView === "search" ? (
             <SearchPanel notes={notes} folders={folders} activeId={focusedId} onOpen={openNote} focusToken={searchFocus} />
-          ) : (
+          ) : sideView === "outline" ? (
             <OutlinePanel editor={editor} />
+          ) : (
+            <TagsPanel notes={notes} activeId={focusedId} onOpen={openNote} />
           )}
         </div>
+
+        {!zenMode && sidebarOpen && (
+          <SideResizer width={sideWidth} onWidth={setSideWidth} onDragging={setResizingSide} onReset={resetSideWidth} />
+        )}
 
         {/* The notes: one pane, or two side by side or stacked */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col relative">
@@ -452,7 +510,7 @@ function App() {
               <button
                 onClick={() => setZenMode(false)}
                 className="px-3 py-1.5 rounded-full backdrop-blur-md bg-app-toolbar border border-app-border text-xs text-app-muted hover:text-accent shadow-lg transition-all flex items-center gap-1.5 group cursor-pointer hover:scale-105"
-                title="Exit Zen Mode (Esc or Ctrl+Shift+Z)"
+                title={`Exit Zen Mode (Esc or ${shortcut("Mod+Shift+Z")})`}
               >
                 <span className="font-semibold text-accent">Exit Zen Mode</span>
                 <span className="text-[0.625rem] opacity-60 font-mono bg-app-tertiary px-1.5 py-0.5 rounded ml-1">Esc</span>
@@ -487,6 +545,8 @@ function App() {
                     onFocus={() => layout !== "single" && dispatch({ type: "focus", pane: i })}
                     onTogglePin={() => note && dispatch({ type: "pin", id: note.id })}
                     onNewNote={() => createNote(null)}
+                    onTags={(tags) => note && void setTags(note.id, tags)}
+                    tagSuggestions={tagNames}
                     onState={onPaneState}
                     findOpen={findPane !== null && (layout === "single" ? 0 : findPane) === i}
                     onCloseFind={() => setFindPane(null)}

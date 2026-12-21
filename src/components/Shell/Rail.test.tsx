@@ -12,12 +12,12 @@ const setup = (view: SideView = "notes", open = true) => {
 };
 
 const pressed = () =>
-  ["Notes", "Search", "Outline"].filter((n) => screen.getByRole("button", { name: n }).getAttribute("aria-pressed") === "true");
+  ["Notes", "Search", "Outline", "Tags"].filter((n) => screen.getByRole("button", { name: n }).getAttribute("aria-pressed") === "true");
 
 describe("Rail", () => {
   it("has a button for each view", () => {
     setup();
-    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Notes", "Search", "Outline"]);
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Notes", "Search", "Outline", "Tags"]);
   });
 
   it("shows which view is open", () => {

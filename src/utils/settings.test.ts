@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   DEFAULT_SETTINGS,
+  DENSITIES,
   ZOOM_MAX,
   ZOOM_MIN,
   clampZoom,
@@ -51,6 +52,27 @@ describe("sanitizeSettings", () => {
     for (const bad of ["dots", 3, null, undefined, true]) {
       expect(sanitizeSettings({ gutter: bad }).gutter).toBe(DEFAULT_SETTINGS.gutter);
     }
+  });
+
+  it("starts comfortable, and keeps a valid density", () => {
+    expect(DEFAULT_SETTINGS.density).toBe("comfortable");
+    expect(sanitizeSettings({ density: "compact" }).density).toBe("compact");
+    expect(sanitizeSettings({ density: "comfortable" }).density).toBe("comfortable");
+  });
+
+  it("repairs a density that is not one of the choices", () => {
+    for (const bad of ["tight", 1, null, undefined, false]) {
+      expect(sanitizeSettings({ density: bad }).density).toBe(DEFAULT_SETTINGS.density);
+    }
+  });
+
+  it("gives each density a row height and a font size", () => {
+    expect(DENSITIES.map((d) => d.id)).toEqual(["comfortable", "compact"]);
+    for (const d of DENSITIES) {
+      expect(d.row).toMatch(/rem$/);
+      expect(d.fs).toMatch(/rem$/);
+    }
+    expect(parseFloat(DENSITIES[1].row)).toBeLessThan(parseFloat(DENSITIES[0].row));
   });
 
   it("rejects NaN zoom", () => {

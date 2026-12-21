@@ -4,12 +4,12 @@ import {
   Palette,
   Check,
   Maximize2,
-  Timer,
   Minus,
   Plus,
   Save,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
+import { shortcut } from "../utils/platform";
 import type { ReactNode } from "react";
 import { usePomodoro } from "../hooks/usePomodoro";
 import { THEMES } from "../constants/themes";
@@ -75,7 +75,7 @@ export function Header({
         onClick={onSave}
         disabled={!canSave}
         className={`${iconBtn} ${justSaved ? "text-accent!" : ""} disabled:opacity-40 disabled:pointer-events-none`}
-        title={justSaved ? "Saved" : "Save (Ctrl+S)"}
+        title={justSaved ? "Saved" : `Save (${shortcut("Mod+S")})`}
         aria-label={justSaved ? "Saved" : "Save"}
       >
         {justSaved ? <Check size={16} /> : <Save size={16} />}
@@ -105,10 +105,9 @@ export function Header({
         )}
         <button
           onClick={startPomodoro}
-          className="flex items-center gap-1.5 px-2.5 h-full tabular-nums"
+          className="flex items-center px-2.5 h-full tabular-nums"
           title={isRunning ? "Stop focus timer" : "Start focus timer"}
         >
-          <Timer size={14} />
           {formatPomodoro()}
         </button>
         {!isRunning && (
@@ -187,7 +186,7 @@ export function Header({
       <button
         onClick={() => setZenMode(!zenMode)}
         className={`${iconBtn} ${zenMode ? "bg-accent-muted! text-accent!" : ""}`}
-        title="Zen mode (Ctrl+Shift+Z)"
+        title={`Zen mode (${shortcut("Mod+Shift+Z")})`}
       >
         <Maximize2 size={16} />
       </button>
