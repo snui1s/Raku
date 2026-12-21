@@ -226,6 +226,18 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // New note (Ctrl+N), the same as the + in the tab bar. The settings menu lists this shortcut.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        void createNote(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [createNote]);
+
   const folderNameOf = (id?: string | null) =>
     folders.find((f) => f.id === id)?.name ?? "Inbox";
 

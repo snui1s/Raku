@@ -70,6 +70,16 @@ describe("StatusBar", () => {
     expect(screen.getByText(/^Ln 2, Col \d+$/)).toBeTruthy();
   });
 
+  it("says word and char, not words and chars, for exactly one", () => {
+    act(() => {
+      editor.commands.setContent("<p>a</p>");
+    });
+    setup();
+    settle();
+    expect(screen.getByText("1 word")).toBeTruthy();
+    expect(screen.getByText("1 char")).toBeTruthy();
+  });
+
   it("shows zeros without an editor", () => {
     setup(false, null);
     settle();
