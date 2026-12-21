@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Editor } from "@tiptap/react";
 import {
-  Download,
   FileText,
   FileCode,
   Check,
@@ -13,11 +12,9 @@ import JSZip from "jszip";
 import { readFile, writeFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { Note } from "../hooks/useNotes";
 import { createBackup, restoreBackup } from "../services/backup";
-import { ICON, menuItem, menuLabel, menuPanel, toolBtn } from "./ui/styles";
+import { ICON, menuItem } from "./ui/styles";
 
-interface ExportMenuProps {
-  open: boolean;
-  setOpen: (open: boolean) => void;
+interface ExportActionsProps {
   activeNote: Note | null;
   editor: Editor | null;
 }
@@ -97,42 +94,12 @@ function convertHtmlToMarkdown(html: string): string {
   return Array.from(div.childNodes).map(parseNode).join("").trim();
 }
 
-export function ExportMenu({
-  open,
-  setOpen,
-  activeNote,
-  editor,
-}: ExportMenuProps) {
+/** Export the open note, and back up or restore every note. Shown in the Settings menu. */
+export function ExportActions({ activeNote, editor }: ExportActionsProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, setOpen]);
-
-  useEffect(() => {
-    if (open) {
-      setExportSuccess(null);
-      setErrorMsg(null);
-    }
-  }, [open]);
 
   const noteTitle = activeNote?.title || "Untitled";
   const sanitizeFilename = (name: string) =>
@@ -450,92 +417,64 @@ startxref
   };
 
   const canExport = !!editor && !!activeNote && !isExporting;
-  const item =
-    `${menuItem()} gap-3 py-2! disabled:opacity-40 disabled:hover:bg-transparent`;
+  const item = `${menuItem()} gap-3 py-2! disabled:opacity-40 disabled:hover:bg-transparent`;
+  const group = "px-3 pt-1 pb-0.5 text-[0.6875rem] text-app-muted";
 
   return (
-    <div className="relative" ref={rootRef}>
-      <button
-        onClick={() => setOpen(!open)}
-        className={toolBtn(open)}
-        title="Export & Backup"
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        <Download size={ICON.bar} />
+    <div className="-mx-1.5 space-y-0.5">
+      <div className={group}>This note</div>
+      <button onClick={handleExportMarkdown} disabled={!canExport} className={item}>
+        <FileCode size={ICON.small} className="text-app-muted" />
+        <span className="flex-1">Markdown</span>
+        <span className="text-[0.6875rem] font-mono text-app-muted">.md / .zip</span>
+      </button>
+      <button onClick={handleExportPDF} disabled={!canExport} className={item}>
+        <FileText size={ICON.small} className="text-app-muted" />
+        <span className="flex-1">PDF</span>
+        <span className="text-[0.6875rem] font-mono text-app-muted">.pdf</span>
       </button>
 
-      {open && (
+      <div className={`${group} pt-2!`}>All notes</div>
+      <button onClick={handleBackup} disabled={isExporting} className={item}>
+        <DatabaseBackup size={ICON.small} className="text-app-muted" />
+        <span className="flex-1">Backup</span>
+        <span className="text-[0.6875rem] font-mono text-app-muted">.zip</span>
+      </button>
+      <button onClick={() => fileRef.current?.click()} disabled={isExporting} className={item}>
+        <Upload size={ICON.small} className="text-app-muted" />
+        <span className="flex-1">Restore</span>
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".zip"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) handleRestore(f);
+        }}
+      />
+
+      {(isExporting || exportSuccess || errorMsg) && (
         <div
-          role="menu"
-          className={`${menuPanel} absolute right-0 top-full mt-2 w-64 p-1.5 z-100 origin-top-right`}
+          role={errorMsg ? "alert" : "status"}
+          className={`mt-1.5 mx-1.5 px-3 py-2 rounded-lg text-xs flex items-center gap-2 ${
+            errorMsg ? "bg-danger/10 text-danger" : "bg-app-tertiary text-app-muted"
+          }`}
         >
-          <div className={menuLabel}>
-            Export note
-          </div>
-          <button role="menuitem" onClick={handleExportMarkdown} disabled={!canExport} className={item}>
-            <FileCode size={ICON.small} className="text-app-muted" />
-            <span className="flex-1">Markdown</span>
-            <span className="text-[0.6875rem] font-mono text-app-muted">.md / .zip</span>
-          </button>
-          <button role="menuitem" onClick={handleExportPDF} disabled={!canExport} className={item}>
-            <FileText size={ICON.small} className="text-app-muted" />
-            <span className="flex-1">PDF</span>
-            <span className="text-[0.6875rem] font-mono text-app-muted">.pdf</span>
-          </button>
-
-          <div className="my-1.5 h-px bg-app-border" />
-
-          <div className={menuLabel}>
-            All notes
-          </div>
-          <button role="menuitem" onClick={handleBackup} disabled={isExporting} className={item}>
-            <DatabaseBackup size={ICON.small} className="text-app-muted" />
-            <span className="flex-1">Backup</span>
-            <span className="text-[0.6875rem] font-mono text-app-muted">.zip</span>
-          </button>
-          <button
-            role="menuitem"
-            onClick={() => fileRef.current?.click()}
-            disabled={isExporting}
-            className={item}
-          >
-            <Upload size={ICON.small} className="text-app-muted" />
-            <span className="flex-1">Restore</span>
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".zip"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) handleRestore(f);
-            }}
-          />
-
-          {(isExporting || exportSuccess || errorMsg) && (
-            <div
-              role={errorMsg ? "alert" : "status"}
-              className={`mt-1.5 px-3 py-2 rounded-lg text-xs flex items-center gap-2 ${
-                errorMsg ? "bg-danger/10 text-danger" : "bg-app-tertiary text-app-muted"
-              }`}
-            >
-              {isExporting ? (
-                <>
-                  <Loader2 size={ICON.inline} className="animate-spin text-accent" />
-                  Working...
-                </>
-              ) : errorMsg ? (
-                errorMsg
-              ) : (
-                <>
-                  <Check size={ICON.inline} className="text-accent shrink-0" />
-                  <span className="truncate">{exportSuccess}</span>
-                </>
-              )}
-            </div>
+          {isExporting ? (
+            <>
+              <Loader2 size={ICON.inline} className="animate-spin text-accent" />
+              Working...
+            </>
+          ) : errorMsg ? (
+            errorMsg
+          ) : (
+            <>
+              <Check size={ICON.inline} className="text-accent shrink-0" />
+              <span className="truncate">{exportSuccess}</span>
+            </>
           )}
         </div>
       )}

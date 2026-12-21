@@ -19,7 +19,7 @@ import { StatusBar } from "./components/Shell/StatusBar";
 import { UpdateModal } from "./components/UpdateModal";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
-import { ExportMenu } from "./components/ExportMenu";
+import { ExportActions } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import { ZOOM_STEP } from "./utils/settings";
@@ -52,7 +52,6 @@ function App() {
   const [zenMode, setZenMode] = useState(false);
 
   // Export Modal state
-  const [isExportOpen, setIsExportOpen] = useState(false);
 
   // Keyboard shortcut Ctrl+Shift+Z or Esc to toggle/exit Zen mode
   useEffect(() => {
@@ -412,10 +411,6 @@ function App() {
             alsoShownId={layout === "single" ? null : paneNotes[1 - focusedPane]}
           />
           <Header
-            isDark={isDark}
-            setIsDark={setIsDark}
-            currentTheme={currentTheme}
-            setCurrentTheme={setCurrentTheme}
             zenMode={zenMode}
             setZenMode={setZenMode}
             onSave={saveNow}
@@ -435,14 +430,7 @@ function App() {
                 currentTheme={currentTheme}
                 setCurrentTheme={setCurrentTheme}
                 version={__APP_VERSION__}
-              />
-            }
-            exportMenu={
-              <ExportMenu
-                open={isExportOpen}
-                setOpen={setIsExportOpen}
-                activeNote={shownNote}
-                editor={editor}
+                exportSection={<ExportActions activeNote={shownNote} editor={editor} />}
               />
             }
           />
@@ -590,7 +578,13 @@ function App() {
         onNewFolder={() => createFolder("New folder")}
         onToggleTheme={() => setIsDark(!isDark)}
         onZen={() => setZenMode(true)}
-        onExport={() => setIsExportOpen(true)}
+        onExport={() => {
+          // export lives in Settings now: open it at that section
+          setIsSettingsOpen(true);
+          requestAnimationFrame(() =>
+            document.getElementById("settings-export")?.scrollIntoView({ block: "nearest" })
+          );
+        }}
         commands={paletteCommands}
       />
     </div>

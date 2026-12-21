@@ -28,6 +28,8 @@ interface SettingsMenuProps {
   currentTheme: string;
   setCurrentTheme: (id: string) => void;
   version: string;
+  // Export of the open note and backup of every note; left out when there is none
+  exportSection?: React.ReactNode;
 }
 
 const WIDTHS: { id: PaperWidth; label: string }[] = [
@@ -50,12 +52,14 @@ const SHORTCUTS: [string, string][] = [
 function Section({
   title,
   children,
+  id,
 }: {
   title: string;
   children: React.ReactNode;
+  id?: string;
 }) {
   return (
-    <section className="px-3 py-2.5">
+    <section id={id} className="px-3 py-2.5">
       <h3 className="mb-2 text-[0.625rem] font-bold uppercase tracking-widest text-app-muted">
         {title}
       </h3>
@@ -155,6 +159,7 @@ export function SettingsMenu({
   currentTheme,
   setCurrentTheme,
   version,
+  exportSection,
 }: SettingsMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -279,9 +284,9 @@ export function SettingsMenu({
                 onChange={(v) => update({ spellcheck: v })}
               />
             </Row>
-            <Row label="Show folder and edit time">
+            <Row label="Show edit time">
               <Toggle
-                label="Show folder and edit time"
+                label="Show edit time"
                 checked={settings.showNoteInfo}
                 onChange={(v) => update({ showNoteInfo: v })}
               />
@@ -336,6 +341,12 @@ export function SettingsMenu({
               </div>
             </div>
           </Section>
+
+          {exportSection && (
+            <Section id="settings-export" title="Export & backup">
+              {exportSection}
+            </Section>
+          )}
 
           <Section title="Shortcuts">
             <ul className="space-y-1.5">

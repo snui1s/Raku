@@ -9,14 +9,9 @@ const setup = (over: { canSave?: boolean; justSaved?: boolean } = {}) => {
   const onSave = vi.fn();
   render(
     <Header
-      isDark={false}
-      setIsDark={vi.fn()}
-      currentTheme="classic"
-      setCurrentTheme={vi.fn()}
       zenMode={false}
       setZenMode={vi.fn()}
-      exportMenu={null}
-      settingsMenu={null}
+      settingsMenu={<button>Settings</button>}
       toolbar={<div data-testid="toolbar" />}
       onSave={onSave}
       canSave={over.canSave ?? true}
@@ -64,5 +59,17 @@ describe("Header save button", () => {
     const toolbar = screen.getByTestId("toolbar");
     const zen = screen.getByTitle("Zen mode (Ctrl+Shift+Z)");
     expect(toolbar.compareDocumentPosition(zen) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("Header right side", () => {
+  it("keeps only the timer, settings and Zen mode; theme, dark mode and export live in Settings", () => {
+    setup();
+    for (const gone of ["Theme palette", "Switch to light mode", "Switch to dark mode", "Export & Backup"]) {
+      expect(screen.queryByTitle(gone)).toBeNull();
+    }
+    expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
+    expect(screen.getByTitle("Zen mode (Ctrl+Shift+Z)")).toBeTruthy();
+    expect(screen.getByTitle("Start focus timer")).toBeTruthy();
   });
 });

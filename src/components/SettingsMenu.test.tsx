@@ -103,3 +103,32 @@ describe("SettingsMenu interface scale", () => {
     expect(update).toHaveBeenCalledWith({ uiScale: 75 });
   });
 });
+
+describe("SettingsMenu sections", () => {
+  it("has the theme, dark mode and export and backup in one place", () => {
+    render(
+      <SettingsMenu
+        open
+        setOpen={vi.fn()}
+        settings={DEFAULT_SETTINGS}
+        update={vi.fn()}
+        resetZoom={vi.fn()}
+        reset={vi.fn()}
+        isDark={false}
+        setIsDark={vi.fn()}
+        currentTheme="classic"
+        setCurrentTheme={vi.fn()}
+        version="1.2.3"
+        exportSection={<button>Markdown</button>}
+      />
+    );
+    expect(screen.getByRole("switch", { name: "Dark mode" })).toBeTruthy();
+    expect(screen.getByText("Export & backup")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Markdown" })).toBeTruthy();
+  });
+
+  it("leaves the export section out when there is nothing to put in it", () => {
+    setup();
+    expect(screen.queryByText("Export & backup")).toBeNull();
+  });
+});
