@@ -10,6 +10,7 @@ import { TabBar, type TabInfo } from "./components/Shell/TabBar";
 import { Rail, type SideView } from "./components/Shell/Rail";
 import { SearchPanel } from "./components/Shell/SearchPanel";
 import { OutlinePanel } from "./components/Shell/OutlinePanel";
+import { TagsPanel } from "./components/Shell/TagsPanel";
 import { NotePane, type PaneState } from "./components/Pane/NotePane";
 import { Splitter } from "./components/Pane/Splitter";
 import { StatusBar } from "./components/Shell/StatusBar";
@@ -20,6 +21,7 @@ import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import { ZOOM_STEP } from "./utils/settings";
 import { shortcut } from "./utils/platform";
+import { countTags } from "./utils/tags";
 
 // Hooks
 import { useAppUpdate } from "./hooks/useAppUpdate";
@@ -98,6 +100,7 @@ function App() {
     selectNote,
     renameNote,
     togglePinNote,
+    setTags,
     createFolder,
     renameFolder,
     deleteFolder,
@@ -297,6 +300,9 @@ function App() {
     }
   }, [isLoaded, notes.length, createNote]);
 
+  // Every tag in use, for the suggestions while typing a tag
+  const tagNames = useMemo(() => countTags(notes).map((t) => t.tag), [notes]);
+
   // What Ctrl+K offers after a ">"
   const paletteCommands = useMemo<PaletteCommand[]>(
     () => [
@@ -305,6 +311,7 @@ function App() {
       { key: "c-search", label: "Search all notes", hint: shortcut("Mod+Shift+F"), run: () => showView("search") },
       { key: "c-notes", label: "Show the notes panel", run: () => showView("notes") },
       { key: "c-outline", label: "Show the outline", run: () => showView("outline") },
+      { key: "c-tags", label: "Show the tags", run: () => showView("tags") },
       { key: "c-side", label: sidebarOpen ? "Hide the side panel" : "Show the side panel", run: () => setSidebarOpen((o) => !o) },
       { key: "c-one", label: "Layout: one pane", hint: shortcut("Mod+\\"), run: () => dispatch({ type: "layout", layout: "single" }) },
       { key: "c-cols", label: "Layout: side by side", run: () => dispatch({ type: "layout", layout: "cols" }) },
@@ -440,8 +447,10 @@ function App() {
             />
           ) : sideView === "search" ? (
             <SearchPanel notes={notes} folders={folders} activeId={focusedId} onOpen={openNote} focusToken={searchFocus} />
-          ) : (
+          ) : sideView === "outline" ? (
             <OutlinePanel editor={editor} />
+          ) : (
+            <TagsPanel notes={notes} activeId={focusedId} onOpen={openNote} />
           )}
         </div>
 
@@ -488,6 +497,8 @@ function App() {
                     onFocus={() => layout !== "single" && dispatch({ type: "focus", pane: i })}
                     onTogglePin={() => note && dispatch({ type: "pin", id: note.id })}
                     onNewNote={() => createNote(null)}
+                    onTags={(tags) => note && void setTags(note.id, tags)}
+                    tagSuggestions={tagNames}
                     onState={onPaneState}
                     findOpen={findPane !== null && (layout === "single" ? 0 : findPane) === i}
                     onCloseFind={() => setFindPane(null)}

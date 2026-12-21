@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Database from "@tauri-apps/plugin-sql";
 import { initDatabase } from "../services/db";
 import { extractTitle, hasTextContent } from "../utils/noteUtils";
+import { normalizeTags, tagsToText } from "../utils/tags";
 
 export interface Note {
   id: string;
@@ -12,6 +13,7 @@ export interface Note {
   isManualTitle?: boolean;
   isPinned?: boolean;
   folderId?: string | null; // null/undefined = Inbox
+  tags: string[];
 }
 
 export interface Folder {
@@ -86,6 +88,7 @@ export function useNotes() {
       updatedAt: Date.now(),
       isManualTitle: false,
       folderId,
+      tags: [],
     };
 
     setNotes((prev) => [newNote, ...prev]);
@@ -245,6 +248,31 @@ export function useNotes() {
     [db]
   );
 
+  // Replace the tags of a note. Resolves to false when it could not be saved (the old tags come back).
+  const setTags = useCallback(
+    async (id: string, tags: string[]): Promise<boolean> => {
+      if (!db) return false;
+      const currentNote = notesRef.current.find((n) => n.id === id);
+      if (!currentNote) return false;
+
+      const next = normalizeTags(tags);
+      const before = currentNote.tags ?? [];
+      if (next.length === before.length && next.every((t, i) => t === before[i])) return true;
+
+      setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, tags: next } : n)));
+      try {
+        await db.execute("UPDATE notes SET tags = $1 WHERE id = $2", [tagsToText(next), id]);
+        return true;
+      } catch (e) {
+        console.error("Failed to save tags:", e);
+        setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, tags: before } : n)));
+        setSaveError("Could not save tags.");
+        return false;
+      }
+    },
+    [db]
+  );
+
   const createFolder = useCallback(
     async (name: string) => {
       if (!db) return;
@@ -338,6 +366,7 @@ export function useNotes() {
     selectNote,
     renameNote,
     togglePinNote,
+    setTags,
     createFolder,
     renameFolder,
     deleteFolder,

@@ -10,8 +10,8 @@ const content = (text: string) =>
   JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
 
 const notes: Note[] = [
-  { id: "a", title: "Shopping", content: content("buy milk and eggs"), createdAt: 0, updatedAt: 10 },
-  { id: "b", title: "Milk run", content: content("nothing here"), createdAt: 0, updatedAt: 5 },
+  { id: "a", title: "Shopping", content: content("buy milk and eggs"), createdAt: 0, updatedAt: 10, tags: [] },
+  { id: "b", title: "Milk run", content: content("nothing here"), createdAt: 0, updatedAt: 5, tags: [] },
 ];
 
 const setup = (commands?: PaletteCommand[]) => {

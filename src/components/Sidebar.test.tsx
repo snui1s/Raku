@@ -8,8 +8,8 @@ vi.mock("../assets/logo.svg", () => ({ default: "logo.svg" }));
 
 const folders: Folder[] = [{ id: "f1", name: "Work", color: "#F25C54" }];
 const notes: Note[] = [
-  { id: "n1", title: "Loose note", content: "", createdAt: 1, updatedAt: 3, folderId: null },
-  { id: "n2", title: "Filed note", content: "", createdAt: 1, updatedAt: 2, folderId: "f1" },
+  { id: "n1", title: "Loose note", content: "", createdAt: 1, updatedAt: 3, folderId: null, tags: [] },
+  { id: "n2", title: "Filed note", content: "", createdAt: 1, updatedAt: 2, folderId: "f1", tags: [] },
 ];
 
 const setup = (noteList: Note[] = notes) => {

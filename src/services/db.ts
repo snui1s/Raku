@@ -1,6 +1,7 @@
 import Database from "@tauri-apps/plugin-sql";
 import { runGarbageCollection } from "../utils/imageUtils";
 import { Note, Folder } from "../hooks/useNotes";
+import { parseTags } from "../utils/tags";
 
 const STORAGE_KEY = "raku-notes"; // Legacy storage key
 const ACTIVE_NOTE_KEY = "raku-active-note";
@@ -52,6 +53,11 @@ const MIGRATIONS: Migration[] = [
       `);
       await addMissingColumns(db, [["folder_id", "TEXT"]]);
     },
+  },
+  {
+    // Tags: a JSON list of text per note. Only adds a column, so no note is touched.
+    version: 3,
+    up: (db) => addMissingColumns(db, [["tags", "TEXT DEFAULT '[]'"]]),
   },
 ];
 
@@ -133,6 +139,7 @@ export const initDatabase = async (): Promise<{
       isManualTitle: !!row.is_manual_title,
       isPinned: !!row.is_pinned,
       folderId: row.folder_id ?? null,
+      tags: parseTags(row.tags),
     }));
 
     const folderRows = await dbInstance.select<any[]>(
@@ -159,6 +166,7 @@ export const initDatabase = async (): Promise<{
         createdAt: Date.now(),
         updatedAt: Date.now(),
         isManualTitle: false,
+        tags: [],
       };
       await dbInstance.execute(
         "INSERT INTO notes (id, title, content, created_at, updated_at, is_manual_title) VALUES ($1, $2, $3, $4, $5, 0)",

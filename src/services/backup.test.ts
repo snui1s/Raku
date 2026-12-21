@@ -36,6 +36,7 @@ const note = (over: Record<string, unknown> = {}) => ({
   font_family: "Kanit",
   font_size: 18,
   folder_id: "f1",
+  tags: '["docker","สรุป ประชุม"]',
   ...over,
 });
 const folder = { id: "f1", name: "Work", color: "#fff", sort_order: 2, created_at: 5 };
@@ -64,7 +65,7 @@ describe("createBackup", () => {
     m.select.mockImplementation(async (sql: string) => (sql.includes("notes") ? [note()] : [folder]));
     const { blob } = await createBackup();
     const json = JSON.parse(await (await load(blob)).file("notes.json")!.async("string"));
-    expect(json.version).toBe(2);
+    expect(json.version).toBe(3);
     expect(json.notes).toEqual([note()]);
     expect(json.folders).toEqual([folder]);
   });
@@ -112,7 +113,7 @@ describe("restoreBackup", () => {
     expect(count).toBe(1);
     expect(m.writeFile).toHaveBeenCalledWith("images/a.png", new Uint8Array([9, 8, 7]), { baseDir: 1 });
     const noteCall = m.execute.mock.calls.find((c) => String(c[0]).includes("INTO notes"))!;
-    expect(noteCall[1]).toEqual(["n1", "Hello", '{"type":"doc"}', 10, 20, 0, 1, "Kanit", 18, "f1"]);
+    expect(noteCall[1]).toEqual(["n1", "Hello", '{"type":"doc"}', 10, 20, 0, 1, "Kanit", 18, "f1", '["docker","สรุป ประชุม"]']);
     const folderCall = m.execute.mock.calls.find((c) => String(c[0]).includes("INTO folders"))!;
     expect(folderCall[1]).toEqual(["f1", "Work", "#fff", 2, 5]);
   });
@@ -134,7 +135,33 @@ describe("restoreBackup", () => {
     const params = m.execute.mock.calls[0][1];
     expect(params[0]).toBe("x");
     expect(params[1]).toBe("Untitled");
-    expect(params.slice(5)).toEqual([0, 0, "LineSeed", 16, null]);
+    expect(params.slice(5)).toEqual([0, 0, "LineSeed", 16, null, "[]"]);
+  });
+
+  const restoredTags = async (tags: unknown) => {
+    await restoreBackup(await zipFile({ "notes.json": backupJson([{ id: "x", content: "c", ...(tags === undefined ? {} : { tags }) }]) }));
+    return m.execute.mock.calls[0][1][10];
+  };
+
+  it("restores an old backup that has no tags with an empty list", async () => {
+    expect(await restoredTags(undefined)).toBe("[]");
+  });
+
+  it("restores the tags of a new backup, Thai text and spaces included", async () => {
+    expect(await restoredTags('["สรุป ประชุม","to do"]')).toBe('["สรุป ประชุม","to do"]');
+  });
+
+  it("cleans the tags it restores, and accepts a real list too", async () => {
+    expect(await restoredTags('[" #a ","a","b"]')).toBe('["a","b"]');
+    m.execute.mockClear();
+    expect(await restoredTags(["x", " #X ", "y"])).toBe('["x","y"]');
+  });
+
+  it("restores a broken tags value as an empty list and still restores the note", async () => {
+    for (const bad of ["{broken", 7, null, "", "{}"]) {
+      m.execute.mockClear();
+      expect(await restoredTags(bad)).toBe("[]");
+    }
   });
 
   it("creates the images folder when it does not exist", async () => {

@@ -1,7 +1,7 @@
-import { FileText, ListTree, Search } from "lucide-react";
+import { FileText, ListTree, Search, Tag } from "lucide-react";
 import { shortcut } from "../../utils/platform";
 
-export type SideView = "notes" | "search" | "outline";
+export type SideView = "notes" | "search" | "outline" | "tags";
 
 interface RailProps {
   view: SideView; // what the side panel shows
@@ -13,6 +13,7 @@ const VIEWS = [
   { id: "notes", label: "Notes", title: "Notes", Icon: FileText },
   { id: "search", label: "Search", title: `Search all notes (${shortcut("Mod+Shift+F")})`, Icon: Search },
   { id: "outline", label: "Outline", title: "Headings of this note", Icon: ListTree },
+  { id: "tags", label: "Tags", title: "Notes by tag", Icon: Tag },
 ] as const;
 
 const btn =

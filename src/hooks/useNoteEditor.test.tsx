@@ -13,6 +13,7 @@ const note = (id: string, text = "", over: Partial<Note> = {}): Note => ({
   content: text ? doc(text) : "",
   createdAt: 1,
   updatedAt: 1,
+  tags: [],
   ...over,
 });
 

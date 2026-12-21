@@ -41,7 +41,7 @@ vi.mock("../utils/imageUtils", () => ({ runGarbageCollection: gc }));
 import { initDatabase } from "./db";
 
 const BASE_COLUMNS = ["id", "title", "content", "created_at", "updated_at", "is_manual_title", "font_family", "font_size"];
-const ALL_COLUMNS = [...BASE_COLUMNS, "is_pinned", "folder_id"];
+const ALL_COLUMNS = [...BASE_COLUMNS, "is_pinned", "folder_id", "tags"];
 
 beforeEach(() => {
   localStorage.clear();
@@ -73,14 +73,17 @@ const row = (over: Record<string, unknown> = {}) => ({
 describe("schema migrations", () => {
   it("brings a new database to the latest version", async () => {
     await initDatabase();
-    expect(fake.state.userVersion).toBe(2);
+    expect(fake.state.userVersion).toBe(3);
     expect(fake.state.statements.some((s) => s.startsWith("CREATE TABLE IF NOT EXISTS folders"))).toBe(true);
   });
 
   it("adds only the columns an older database does not have yet", async () => {
     fake.state.columns = [...BASE_COLUMNS, "is_pinned"];
     await initDatabase();
-    expect(alters()).toEqual(["ALTER TABLE notes ADD COLUMN folder_id TEXT"]);
+    expect(alters()).toEqual([
+      "ALTER TABLE notes ADD COLUMN folder_id TEXT",
+      "ALTER TABLE notes ADD COLUMN tags TEXT DEFAULT '[]'",
+    ]);
   });
 
   it("adds every missing column to a very old database", async () => {
@@ -92,11 +95,12 @@ describe("schema migrations", () => {
       "font_size",
       "is_pinned",
       "folder_id",
+      "tags",
     ]);
   });
 
   it("runs nothing when the database is already up to date", async () => {
-    fake.state.userVersion = 2;
+    fake.state.userVersion = 3;
     fake.state.columns = ALL_COLUMNS;
     await initDatabase();
     expect(alters()).toEqual([]);
@@ -107,10 +111,35 @@ describe("schema migrations", () => {
     fake.state.userVersion = 1;
     fake.state.columns = [...BASE_COLUMNS, "is_pinned"];
     await initDatabase();
-    expect(fake.state.userVersion).toBe(2);
+    expect(fake.state.userVersion).toBe(3);
     expect(fake.state.statements.filter((s) => s.startsWith("PRAGMA user_version ="))).toEqual([
       "PRAGMA user_version = 2",
+      "PRAGMA user_version = 3",
     ]);
+  });
+
+  it("adds the tags column to a database that has everything else, and nothing more", async () => {
+    fake.state.userVersion = 2;
+    fake.state.columns = BASE_COLUMNS.concat(["is_pinned", "folder_id"]);
+    await initDatabase();
+    expect(alters()).toEqual(["ALTER TABLE notes ADD COLUMN tags TEXT DEFAULT '[]'"]);
+    expect(fake.state.userVersion).toBe(3);
+  });
+
+  it("does not add the tags column twice when it is already there", async () => {
+    fake.state.userVersion = 2;
+    fake.state.columns = ALL_COLUMNS;
+    await initDatabase();
+    expect(alters()).toEqual([]);
+    expect(fake.state.userVersion).toBe(3);
+  });
+
+  it("does not advance the version when adding the tags column fails", async () => {
+    fake.state.userVersion = 2;
+    fake.state.columns = BASE_COLUMNS.concat(["is_pinned", "folder_id"]);
+    fake.state.failOn = "ADD COLUMN tags";
+    await expect(initDatabase()).rejects.toThrow("boom");
+    expect(fake.state.userVersion).toBe(2);
   });
 
   it("does not advance the version past a migration that failed", async () => {
@@ -122,7 +151,7 @@ describe("schema migrations", () => {
 
 describe("loading notes", () => {
   it("maps rows to notes and folders", async () => {
-    fake.state.userVersion = 2;
+    fake.state.userVersion = 3;
     fake.state.notes = [row({ is_manual_title: 1, is_pinned: 1, folder_id: "f1" })];
     fake.state.folders = [{ id: "f1", name: "Work", color: "#fff" }];
     const { notes, folders } = await initDatabase();
@@ -135,8 +164,25 @@ describe("loading notes", () => {
       isManualTitle: true,
       isPinned: true,
       folderId: "f1",
+      tags: [],
     });
     expect(folders).toEqual([{ id: "f1", name: "Work", color: "#fff" }]);
+  });
+
+  it("reads the tags of a note, with Thai text and spaces", async () => {
+    fake.state.notes = [row({ id: "a", tags: '["สรุป ประชุม","docker"]' })];
+    expect((await initDatabase()).notes[0].tags).toEqual(["สรุป ประชุม", "docker"]);
+  });
+
+  it("gives no tags to an old row, an empty value or a broken one", async () => {
+    fake.state.notes = [
+      row({ id: "a" }),
+      row({ id: "b", tags: null }),
+      row({ id: "c", tags: "" }),
+      row({ id: "d", tags: "{broken" }),
+    ];
+    const { notes } = await initDatabase();
+    expect(notes.map((n) => n.tags)).toEqual([[], [], [], []]);
   });
 
   it("opens the note that was open last time", async () => {

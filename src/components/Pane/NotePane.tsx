@@ -5,6 +5,7 @@ import { useNoteEditor } from "../../hooks/useNoteEditor";
 import { PAPER_WIDTHS, type Settings } from "../../utils/settings";
 import { PaneHeader } from "../Shell/PaneHeader";
 import { FindBar } from "../Editor/FindBar";
+import { TagChips } from "./TagChips";
 
 // What the App needs to know about the editor of a pane: the toolbar, the export menu and the status bar
 // work on the focused one, and Save flushes it.
@@ -28,6 +29,8 @@ interface NotePaneProps {
   onFocus: () => void;
   onTogglePin: () => void;
   onNewNote: () => void;
+  onTags: (tags: string[]) => void; // the note's tags were changed
+  tagSuggestions?: string[]; // tags of all notes, offered while typing a tag
   onState: (index: 0 | 1, state: PaneState | null) => void;
   findOpen?: boolean; // show the search box of this pane (Ctrl+F)
   onCloseFind?: () => void;
@@ -49,6 +52,8 @@ export function NotePane({
   onFocus,
   onTogglePin,
   onNewNote,
+  onTags,
+  tagSuggestions,
   onState,
   findOpen = false,
   onCloseFind,
@@ -116,6 +121,7 @@ export function NotePane({
               focused={showFocus && focused}
             />
           )}
+          {!zen && <TagChips tags={note.tags} suggestions={tagSuggestions} onChange={onTags} />}
           {findOpen && <FindBar editor={editor} onClose={() => onCloseFind?.()} />}
           <main
             ref={main}
