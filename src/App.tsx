@@ -7,12 +7,14 @@ import { Sidebar } from "./components/Sidebar";
 import { Header } from "./components/Header";
 import { EditorToolbar } from "./components/Editor/EditorToolbar";
 import { TabBar, type TabInfo } from "./components/Shell/TabBar";
-import { Rail } from "./components/Shell/Rail";
+import { Rail, type SideView } from "./components/Shell/Rail";
+import { SearchPanel } from "./components/Shell/SearchPanel";
+import { OutlinePanel } from "./components/Shell/OutlinePanel";
 import { NotePane, type PaneState } from "./components/Pane/NotePane";
 import { Splitter } from "./components/Pane/Splitter";
 import { StatusBar } from "./components/Shell/StatusBar";
 import { UpdateModal } from "./components/UpdateModal";
-import { CommandPalette } from "./components/CommandPalette";
+import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { ExportMenu } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
@@ -29,6 +31,13 @@ function App() {
   // Theme state
   const [isDark, setIsDark] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sideView, setSideView] = useState<SideView>("notes");
+  const [searchFocus, setSearchFocus] = useState(0);
+  const showView = useCallback((view: SideView) => {
+    setSideView(view);
+    setSidebarOpen(true);
+    if (view === "search") setSearchFocus((n) => n + 1);
+  }, []);
   const [currentTheme, setCurrentTheme] = useState<string>(() => {
     return localStorage.getItem("raku-theme") || "classic";
   });
@@ -162,6 +171,18 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomBy, resetZoom]);
 
+  // Ctrl+Shift+F: search every note, in the side panel
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        showView("search");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showView]);
+
   // Ctrl+F: search the note that has the caret
   const [findPane, setFindPane] = useState<0 | 1 | null>(null);
   useEffect(() => {
@@ -275,6 +296,22 @@ function App() {
     }
   }, [isLoaded, notes.length, createNote]);
 
+  // What Ctrl+K offers after a ">"
+  const paletteCommands = useMemo<PaletteCommand[]>(
+    () => [
+      { key: "c-save", label: "Save the note", hint: "Ctrl+S", run: () => void saveNow() },
+      { key: "c-find", label: "Find in this note", hint: "Ctrl+F", run: () => setFindPane(focusedPane) },
+      { key: "c-search", label: "Search all notes", hint: "Ctrl+Shift+F", run: () => showView("search") },
+      { key: "c-notes", label: "Show the notes panel", run: () => showView("notes") },
+      { key: "c-outline", label: "Show the outline", run: () => showView("outline") },
+      { key: "c-side", label: sidebarOpen ? "Hide the side panel" : "Show the side panel", run: () => setSidebarOpen((o) => !o) },
+      { key: "c-one", label: "Layout: one pane", hint: "Ctrl+\\", run: () => dispatch({ type: "layout", layout: "single" }) },
+      { key: "c-cols", label: "Layout: side by side", run: () => dispatch({ type: "layout", layout: "cols" }) },
+      { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
+    ],
+    [saveNow, focusedPane, showView, sidebarOpen, dispatch]
+  );
+
   if (loadError) {
     return (
       <div className="flex w-full h-screen items-center justify-center p-8 text-center">
@@ -365,9 +402,9 @@ function App() {
       <div className="flex-1 min-h-0 flex">
         {!zenMode && (
           <Rail
-            sidebarOpen={sidebarOpen}
-            onToggleSidebar={() => setSidebarOpen((o) => !o)}
-            onOpenPalette={() => setPaletteOpen(true)}
+            view={sideView}
+            open={sidebarOpen}
+            onView={(view) => (sidebarOpen && sideView === view ? setSidebarOpen(false) : showView(view))}
           />
         )}
 
@@ -378,27 +415,33 @@ function App() {
           aria-hidden={zenMode || !sidebarOpen}
           inert={zenMode || !sidebarOpen}
         >
-          <Sidebar
-            notes={notes}
-            folders={folders}
-            activeNoteId={focusedId}
-            renamingNoteId={renamingNoteId}
-            renameValue={renameValue}
-            setSidebarOpen={setSidebarOpen}
-            createNote={createNote}
-            handleSelectNote={openNote}
-            setRenameValue={setRenameValue}
-            setRenamingNoteId={setRenamingNoteId}
-            renameNote={renameNote}
-            deleteNote={deleteNote}
-            togglePinNote={togglePinNote}
-            moveNote={moveNote}
-            createFolder={createFolder}
-            renameFolder={renameFolder}
-            deleteFolder={deleteFolder}
-            onOpenPalette={() => setPaletteOpen(true)}
-            onOpenBeside={narrow ? undefined : openBeside}
-          />
+          {sideView === "notes" ? (
+            <Sidebar
+              notes={notes}
+              folders={folders}
+              activeNoteId={focusedId}
+              renamingNoteId={renamingNoteId}
+              renameValue={renameValue}
+              setSidebarOpen={setSidebarOpen}
+              createNote={createNote}
+              handleSelectNote={openNote}
+              setRenameValue={setRenameValue}
+              setRenamingNoteId={setRenamingNoteId}
+              renameNote={renameNote}
+              deleteNote={deleteNote}
+              togglePinNote={togglePinNote}
+              moveNote={moveNote}
+              createFolder={createFolder}
+              renameFolder={renameFolder}
+              deleteFolder={deleteFolder}
+              onOpenPalette={() => setPaletteOpen(true)}
+              onOpenBeside={narrow ? undefined : openBeside}
+            />
+          ) : sideView === "search" ? (
+            <SearchPanel notes={notes} folders={folders} activeId={focusedId} onOpen={openNote} focusToken={searchFocus} />
+          ) : (
+            <OutlinePanel editor={editor} />
+          )}
         </div>
 
         {/* The notes: one pane, or two side by side or stacked */}
@@ -485,6 +528,7 @@ function App() {
         onToggleTheme={() => setIsDark(!isDark)}
         onZen={() => setZenMode(true)}
         onExport={() => setIsExportOpen(true)}
+        commands={paletteCommands}
       />
     </div>
   );

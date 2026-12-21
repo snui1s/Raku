@@ -71,3 +71,21 @@ export const searchNotes = (index: IndexedNote[], query: string, limit: number):
     ...byText.map((n) => ({ note: n.note, snippet: snippetAround(n.text, n.textLower.indexOf(q), q.length) })),
   ].slice(0, limit);
 };
+
+export interface TextPart {
+  text: string;
+  match: boolean;
+}
+
+// `text` cut into the part that matches the first occurrence of `query` and the parts around it,
+// so a result can show the match in bold. Without a query, or without a match, it is one plain part.
+export const splitMatch = (text: string, query: string): TextPart[] => {
+  const q = query.trim().toLowerCase();
+  const at = q ? text.toLowerCase().indexOf(q) : -1;
+  if (at < 0) return [{ text, match: false }];
+  return [
+    { text: text.slice(0, at), match: false },
+    { text: text.slice(at, at + q.length), match: true },
+    { text: text.slice(at + q.length), match: false },
+  ].filter((p) => p.text !== "");
+};
