@@ -7,7 +7,6 @@ interface Options {
   // Saves a note; resolves to false when it could not be saved (see useNotes.updateNote)
   updateNote: (id: string, content: string) => Promise<boolean>;
   delay: number; // ms of quiet before an edit is saved
-  spellcheck?: boolean;
   autofocus?: boolean;
 }
 
@@ -105,10 +104,6 @@ export function useNoteEditor(
       editor.off("update", onUpdate);
     };
   }, [editor, setDirty]);
-
-  useEffect(() => {
-    editor?.view.dom.setAttribute("spellcheck", String(opts.spellcheck ?? false));
-  }, [editor, opts.spellcheck]);
 
   useEffect(() => {
     const flush = () => saveRef.current();

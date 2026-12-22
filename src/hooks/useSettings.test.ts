@@ -20,11 +20,11 @@ describe("loading", () => {
   });
 
   it("uses what was saved, and fixes values that are not valid", () => {
-    localStorage.setItem(KEY, JSON.stringify({ paperZoom: 9999, paperWidth: "wide", spellcheck: "yes" }));
+    localStorage.setItem(KEY, JSON.stringify({ paperZoom: 9999, paperWidth: "wide", showNoteInfo: "yes" }));
     const { result } = renderHook(() => useSettings());
     expect(result.current.settings.paperZoom).toBe(ZOOM_MAX);
     expect(result.current.settings.paperWidth).toBe("wide");
-    expect(result.current.settings.spellcheck).toBe(DEFAULT_SETTINGS.spellcheck);
+    expect(result.current.settings.showNoteInfo).toBe(DEFAULT_SETTINGS.showNoteInfo);
   });
 
   it("falls back to the defaults when the saved text is broken", () => {
@@ -71,7 +71,7 @@ describe("changing", () => {
 
   it("resets everything", () => {
     const { result } = renderHook(() => useSettings());
-    act(() => result.current.update({ paperWidth: "wide", spellcheck: true }));
+    act(() => result.current.update({ paperWidth: "wide", showNoteInfo: false }));
     act(() => result.current.reset());
     expect(result.current.settings).toEqual(DEFAULT_SETTINGS);
   });

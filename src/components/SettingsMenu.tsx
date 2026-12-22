@@ -278,13 +278,6 @@ export function SettingsMenu({
                 onChange={(v) => update({ autosaveDelay: v })}
               />
             </Row>
-            <Row label="Spell check">
-              <Toggle
-                label="Spell check"
-                checked={settings.spellcheck}
-                onChange={(v) => update({ spellcheck: v })}
-              />
-            </Row>
             <Row label="Show edit time">
               <Toggle
                 label="Show edit time"

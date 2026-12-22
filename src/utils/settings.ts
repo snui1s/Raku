@@ -23,7 +23,6 @@ export interface Settings {
   lineHeight: number;
   gutter: Gutter;
   density: Density;
-  spellcheck: boolean;
   showNoteInfo: boolean;
   autosaveDelay: number; // ms
   reduceMotion: boolean;
@@ -63,7 +62,6 @@ export const DEFAULT_SETTINGS: Settings = {
   lineHeight: 1.85,
   gutter: "numbers",
   density: "comfortable",
-  spellcheck: false,
   showNoteInfo: true,
   autosaveDelay: 2000,
   reduceMotion: false,
@@ -92,7 +90,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     lineHeight: oneOf(r.lineHeight, LINE_HEIGHTS.map((l) => l.value), d.lineHeight),
     gutter: oneOf(r.gutter, GUTTERS.map((g) => g.id), d.gutter),
     density: oneOf(r.density, DENSITIES.map((x) => x.id), d.density),
-    spellcheck: typeof r.spellcheck === "boolean" ? r.spellcheck : d.spellcheck,
     showNoteInfo: typeof r.showNoteInfo === "boolean" ? r.showNoteInfo : d.showNoteInfo,
     autosaveDelay: oneOf(r.autosaveDelay, AUTOSAVE_DELAYS.map((a) => a.value), d.autosaveDelay),
     reduceMotion: typeof r.reduceMotion === "boolean" ? r.reduceMotion : d.reduceMotion,
