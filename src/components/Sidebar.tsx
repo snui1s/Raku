@@ -341,7 +341,7 @@ export function Sidebar({
               : ""
           }${
             active
-              ? "bg-accent/15 text-app-text font-medium shadow-[inset_2px_0_0_var(--color-accent)]"
+              ? "bg-accent/15 text-app-text font-medium"
               : "text-app-text hover:bg-app-tertiary"
           }`}
         >

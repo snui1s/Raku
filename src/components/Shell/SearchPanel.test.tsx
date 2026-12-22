@@ -108,7 +108,7 @@ describe("SearchPanel", () => {
   it("marks the note that is open", () => {
     const { type } = setup("a");
     type("milk");
-    const open = screen.getAllByRole("button").find((b) => b.className.includes("inset_2px"));
+    const open = screen.getAllByRole("button").find((b) => /\bfont-medium\b/.test(b.className));
     expect(open?.textContent).toContain("Shopping");
   });
 

@@ -91,7 +91,7 @@ export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0 }
                 onClick={() => onOpen(note.id)}
                 onMouseMove={() => setSelected(i)}
                 className={`w-full text-left px-3 py-1.5 rounded flex flex-col gap-0.5 ${
-                  note.id === activeId ? "shadow-[inset_2px_0_0_var(--color-accent)]" : ""
+                  note.id === activeId ? "font-medium" : ""
                 } ${i === at ? "bg-accent/15" : "hover:bg-app-tertiary"}`}
               >
                 <span className="flex items-baseline gap-2">
