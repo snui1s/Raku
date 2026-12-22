@@ -228,7 +228,7 @@ export function ContextMenu({ x, y, items, label, onClose, fromKeyboard = false 
       onMouseDown={(e) => e.preventDefault()}
       onContextMenu={(e) => e.preventDefault()}
       style={{ position: "fixed", left: pos.left, top: pos.top }}
-      className={`${menuPanel} min-w-44 p-1.5 text-xs origin-top-left`}
+      className={`${menuPanel} z-[400]! min-w-44 p-1.5 text-xs origin-top-left`}
     >
       <Panel items={items} label={label} onClose={onClose} focusFirst={fromKeyboard} />
     </div>,

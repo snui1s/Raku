@@ -169,11 +169,17 @@ describe("Sidebar folder menu", () => {
     expect(screen.getByDisplayValue("Work")).toBeTruthy();
   });
 
-  it("deletes the folder", () => {
+  it("asks before deleting the folder", () => {
     const deleteFolder = vi.fn();
     setup(notes, { deleteFolder });
     rightClickFolder();
     fireEvent.click(screen.getByRole("menuitem", { name: /Delete folder/ }));
+    expect(deleteFolder).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(deleteFolder).not.toHaveBeenCalled();
+    rightClickFolder();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Delete folder/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete folder" }));
     expect(deleteFolder).toHaveBeenCalledWith("f1");
   });
 

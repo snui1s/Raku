@@ -51,6 +51,8 @@ export function LinkDialog({ open, href, onApply, onRemove, onCancel }: LinkDial
       aria-modal="true"
       aria-labelledby={titleId}
       onKeyDown={(e) => {
+        // the app's Ctrl shortcuts (new note, close tab, search) stay out while the dialog is up
+        if (e.ctrlKey || e.metaKey) e.stopPropagation();
         if (e.key === "Escape") {
           e.preventDefault();
           e.stopPropagation();

@@ -61,6 +61,8 @@ export function editorMenuItems(
   const chain = () => editor.chain().focus();
   const on = (name: string, attrs?: Record<string, unknown>) => editor.isActive(name, attrs);
   const query = selectedSearchText(editor);
+  // a code block holds plain text only: no marks, no links
+  const inCode = on("codeBlock");
 
   const mark = (label: string, name: string, toggle: () => unknown, hint?: string): ContextMenuItem => ({
     label,
@@ -115,12 +117,12 @@ export function editorMenuItems(
     "separator",
     {
       label: "Format",
-      disabled: !editable,
+      disabled: !editable || inCode,
       submenu: [
         mark("Bold", "bold", () => chain().toggleBold().run(), keys("B")),
         mark("Italic", "italic", () => chain().toggleItalic().run(), keys("I")),
         mark("Underline", "underline", () => chain().toggleUnderline().run(), keys("U")),
-        mark("Strikethrough", "strike", () => chain().toggleStrike().run(), keys("Shift+X")),
+        mark("Strikethrough", "strike", () => chain().toggleStrike().run(), keys("Shift+S")),
         mark("Highlight", "highlight", () => chain().toggleHighlight().run()),
         mark("Code", "code", () => chain().toggleCode().run(), keys("E")),
         "separator",
@@ -131,7 +133,12 @@ export function editorMenuItems(
       label: "Turn into",
       disabled: !editable,
       submenu: [
-        block("Paragraph", on("paragraph"), () => chain().setParagraph().run()),
+        block(
+          "Paragraph",
+          // the text of a list item or a quote is a paragraph too, but the block is the list or the quote
+          on("paragraph") && !["bulletList", "orderedList", "taskList", "blockquote"].some((name) => on(name)),
+          () => chain().clearNodes().setParagraph().run(),
+        ),
         block("Heading 1", on("heading", { level: 1 }), () => chain().toggleHeading({ level: 1 }).run()),
         block("Heading 2", on("heading", { level: 2 }), () => chain().toggleHeading({ level: 2 }).run()),
         block("Heading 3", on("heading", { level: 3 }), () => chain().toggleHeading({ level: 3 }).run()),
@@ -154,7 +161,7 @@ export function editorMenuItems(
         { label: "Task list", run: run(() => chain().toggleTaskList().run()) },
       ],
     },
-    { label: "Link…", disabled: !editable, run: actions.editLink },
+    { label: "Link…", disabled: !editable || inCode, run: actions.editLink },
   ];
 
   if (editor.isActive("link")) {

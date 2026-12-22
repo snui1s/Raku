@@ -1,5 +1,5 @@
 import { Editor } from "@tiptap/react";
-import { shortcut } from "../../utils/platform";
+import { pressed, shortcut } from "../../utils/platform";
 import {
   Undo2,
   Redo2,
@@ -76,7 +76,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
   // Keyboard shortcut Ctrl+Shift+T / Cmd+Shift+T to toggle toolbar
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "t") {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && pressed(e, "t")) {
         e.preventDefault();
         setIsVisible((prev) => !prev);
       }

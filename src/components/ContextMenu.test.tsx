@@ -26,6 +26,12 @@ describe("ContextMenu", () => {
     expect(menu.style.top).toBe("60px");
   });
 
+  it("sits above every dialog, so a right-click in a dialog's box can be used", () => {
+    setup([{ label: "Paste", run: vi.fn() }]);
+    // dialogs use z-100 and the palette z-200
+    expect((screen.getByRole("menu").parentElement as HTMLElement).className).toContain("z-[400]");
+  });
+
   it("runs an item and closes", () => {
     const run = vi.fn();
     const { onClose } = setup([{ label: "Copy", run }]);

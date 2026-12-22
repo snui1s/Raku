@@ -18,6 +18,7 @@ import {
 import { Note, Folder } from "../hooks/useNotes";
 import { shortcut } from "../utils/platform";
 import { ContextMenu } from "./ContextMenu";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { folderMenuItems } from "../utils/contextMenuItems";
 import { ICON, barBtn, menuItem as sharedMenuItem, menuPanel } from "./ui/styles";
 
@@ -116,6 +117,8 @@ export function Sidebar({
   const [flipUp, setFlipUp] = useState(false);
   // Right-click on a folder: where the pointer was, and which folder
   const [folderMenu, setFolderMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  // "Delete folder" in that menu asks first, like the trash button does with its second click
+  const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
   const [pendingDeleteFolder, setPendingDeleteFolder] = useState<string | null>(
     null,
   );
@@ -254,7 +257,8 @@ export function Sidebar({
   useLayoutEffect(() => {
     if (!menuView || !menuRef.current) return;
     setFlipUp(menuRef.current.getBoundingClientRect().bottom > window.innerHeight - 8);
-  }, [menuView]);
+    // the anchor too: a second right-click on the same note puts the menu somewhere else
+  }, [menuView, noteMenu?.anchor]);
 
   // The menu does not move with the list, so a scroll or a resize closes it
   useEffect(() => {
@@ -781,11 +785,25 @@ export function Sidebar({
                   setFolderRename(folder.name);
                   setRenamingFolderId(folder.id);
                 },
-                remove: () => deleteFolder(folder.id),
+                remove: () => setFolderToDelete(folder),
               })}
             />
           );
         })()}
+      {createPortal(
+        <ConfirmDialog
+          open={folderToDelete !== null}
+          title="Delete this folder?"
+          message={`"${folderToDelete?.name ?? ""}" is deleted. Its notes move to Inbox.`}
+          confirmLabel="Delete folder"
+          onConfirm={() => {
+            if (folderToDelete) deleteFolder(folderToDelete.id);
+            setFolderToDelete(null);
+          }}
+          onCancel={() => setFolderToDelete(null)}
+        />,
+        document.body,
+      )}
     </aside>
   );
 }

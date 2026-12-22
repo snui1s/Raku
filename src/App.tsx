@@ -23,7 +23,7 @@ import { ExportActions } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import { ZOOM_STEP } from "./utils/settings";
-import { shortcut } from "./utils/platform";
+import { pressed, shortcut } from "./utils/platform";
 import { countTags } from "./utils/tags";
 
 // Hooks
@@ -64,7 +64,7 @@ function App() {
   // Keyboard shortcut Ctrl+Shift+Z or Esc to toggle/exit Zen mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z") {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && pressed(e, "z")) {
         e.preventDefault();
         setZenMode((prev) => !prev);
       } else if (e.key === "Escape" && zenMode) {
@@ -179,13 +179,13 @@ function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      if (e.key === "=" || e.key === "+") {
+      if (pressed(e, "=") || e.key === "+") {
         e.preventDefault();
         zoomBy(ZOOM_STEP);
-      } else if (e.key === "-") {
+      } else if (pressed(e, "-")) {
         e.preventDefault();
         zoomBy(-ZOOM_STEP);
-      } else if (e.key === "0") {
+      } else if (pressed(e, "0")) {
         e.preventDefault();
         resetZoom();
       }
@@ -197,7 +197,7 @@ function App() {
   // Ctrl+Shift+F: search every note, in the side panel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && pressed(e, "f")) {
         e.preventDefault();
         showView("search");
       }
@@ -210,7 +210,7 @@ function App() {
   const [findPane, setFindPane] = useState<0 | 1 | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && pressed(e, "f")) {
         e.preventDefault(); // not the webview's own find
         setFindPane(focusedPane);
       }
@@ -223,7 +223,7 @@ function App() {
   useEffect(() => {
     const next: Record<Layout, Layout> = { single: "cols", cols: "rows", rows: "single" };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+      if ((e.ctrlKey || e.metaKey) && pressed(e, "\\")) {
         e.preventDefault();
         // A window that is too narrow shows one pane whatever the layout, so there is nothing to cycle
         if (!narrow) dispatch({ type: "layout", layout: next[workspace.layout] });
@@ -237,7 +237,7 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && pressed(e, "k")) {
         e.preventDefault();
         setPaletteOpen((o) => !o);
       }
@@ -375,12 +375,28 @@ function App() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const noteToDelete = pendingDelete ? notes.find((n) => n.id === pendingDelete) ?? null : null;
 
-  // Ctrl+W closes the tab of the note in the focused pane, the same as its x. A dialog on top keeps the key.
+  // Close the tab of the note in the focused pane, the same as its x. A pinned tab has no x and stays.
   const closeShownTab = useCallback(() => {
-    if (!shownNote || paletteOpen || isSettingsOpen || pendingDelete) return;
+    if (!shownNote || workspace.pinned.includes(shownNote.id)) return;
     dispatch({ type: "close", id: shownNote.id });
-  }, [shownNote, paletteOpen, isSettingsOpen, pendingDelete, dispatch]);
-  useShortcut("w", closeShownTab);
+  }, [shownNote, workspace.pinned, dispatch]);
+  // Ctrl+W does that, but not behind a dialog. (The palette command runs while the palette is still open.)
+  useShortcut("w", () => {
+    if (!paletteOpen && !isSettingsOpen && !pendingDelete) closeShownTab();
+  });
+
+  // A right-click menu or the link box belongs to the note it was opened on. The editor of a pane is
+  // reused, so when another note takes its place they close rather than act on that one.
+  const [firstPaneNote, secondPaneNote] = paneNotes;
+  useEffect(() => {
+    closeContextMenu();
+    setLinkTarget(null);
+  }, [firstPaneNote, secondPaneNote, closeContextMenu]);
+
+  // Words sent from a note are for that visit to the search panel only
+  useEffect(() => {
+    if (!sidebarOpen || sideView !== "search") setSearchSeed(undefined);
+  }, [sidebarOpen, sideView]);
 
   // What Ctrl+K offers after a ">"
   const paletteCommands = useMemo<PaletteCommand[]>(

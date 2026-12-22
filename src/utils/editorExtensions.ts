@@ -93,7 +93,7 @@ export function createEditorExtensions(imageNodeView?: NodeViewRenderer, codeBlo
       dropcursor: false,
       underline: false,
       // A click puts the caret in a link so it can be edited; Ctrl+click opens it (see useEditorConfig)
-      link: { openOnClick: false },
+      link: { openOnClick: false, defaultProtocol: "https" },
     }),
     ListItem,
     CurrentLine,

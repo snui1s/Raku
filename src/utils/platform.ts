@@ -18,6 +18,21 @@ const splitKeys = (keys: string): string[] => {
   return keys.split("+");
 };
 
+const CODES: Record<string, string> = { "\\": "Backslash", "-": "Minus", "=": "Equal", "0": "Digit0" };
+
+/**
+ * Was this key event the shortcut key `key`? The character the layout types decides, so AZERTY and
+ * Dvorak keep their own letters. A layout for another script (Thai, say) types no Latin letter even with
+ * Ctrl held, so for those the place of the key on the keyboard decides.
+ */
+export function pressed(e: { key: string; code: string; shiftKey?: boolean }, key: string): boolean {
+  if (e.key.toLowerCase() === key.toLowerCase()) return true;
+  if (e.key.length !== 1) return false;
+  // with Shift, the Thai layout gives plain punctuation on some letter keys
+  const otherScript = e.key.charCodeAt(0) > 127 || (!!e.shiftKey && !/[a-z]/i.test(e.key));
+  return otherScript && e.code === (CODES[key] ?? `Key${key.toUpperCase()}`);
+}
+
 /** Write a shortcut the way this platform does: "Mod+Shift+T" is "⌘⇧T" on a mac and "Ctrl+Shift+T" elsewhere. */
 export function shortcut(keys: string, ua: string = userAgent()): string {
   const mac = isMac(ua);

@@ -43,6 +43,13 @@ describe("useShortcut", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it("works with a Thai keyboard layout, by the physical key", () => {
+    const handler = vi.fn();
+    renderHook(() => useShortcut("w", handler));
+    expect(press({ key: "ไ", code: "KeyW", ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it("always calls the latest handler and stops listening when unmounted", () => {
     const first = vi.fn();
     const second = vi.fn();

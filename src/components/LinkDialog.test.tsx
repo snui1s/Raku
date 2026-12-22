@@ -58,6 +58,16 @@ describe("LinkDialog", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("keeps Ctrl shortcuts from reaching the app behind it", () => {
+    const behind = vi.fn();
+    window.addEventListener("keydown", behind);
+    const { box } = setup();
+    fireEvent.keyDown(box(), { key: "w", ctrlKey: true });
+    fireEvent.keyDown(box(), { key: "n", metaKey: true });
+    expect(behind).not.toHaveBeenCalled();
+    window.removeEventListener("keydown", behind);
+  });
+
   it("cancels on Escape, on Cancel and on a click outside the box", () => {
     const { onCancel } = setup();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

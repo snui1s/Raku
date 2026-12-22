@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import type { Editor } from "@tiptap/core";
+import { Editor as RealEditor, type Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
 import {
   editorMenuItems,
   fieldMenuItems,
@@ -254,12 +255,21 @@ describe("editorMenuItems", () => {
       expect(rows(turn({ active: ["taskList"] }).sub).filter((r) => r.checked).map((r) => r.label)).toEqual(["Task list"]);
     });
 
+    it("does not tick Paragraph for the paragraph inside a list or a quote", () => {
+      for (const outer of ["bulletList", "orderedList", "taskList", "blockquote"]) {
+        const { sub } = turn({ active: ["paragraph", outer] });
+        expect(row(sub, "Paragraph").checked).toBe(false);
+      }
+      expect(row(turn({ active: ["paragraph"] }).sub, "Paragraph").checked).toBe(true);
+    });
+
     it("changes the block", async () => {
       const { sub, calls } = turn();
       for (const name of ["Paragraph", "Heading 1", "Heading 4", "Bullet list", "Numbered list", "Task list", "Quote", "Code block"]) {
         await press(row(sub, name));
       }
       expect(calls.filter((c) => c !== "focus")).toEqual([
+        "clearNodes",
         "setParagraph",
         'toggleHeading({"level":1})',
         'toggleHeading({"level":4})',
@@ -291,6 +301,18 @@ describe("editorMenuItems", () => {
     const items = editorMenuItems(onLink.editor, a, clipboard());
     await press(row(items, "Remove link"));
     expect(onLink.calls).toEqual(["focus", "extendMarkRange(\"link\")", "unsetLink"]);
+  });
+
+  it("shows the keys the editor really uses", () => {
+    const sub = row(editorMenuItems(fakeEditor().editor, actions(), clipboard()), "Format").submenu!;
+    expect(row(sub, "Strikethrough").hint).toBe("Ctrl+Shift+S");
+  });
+
+  it("offers no marks or link inside a code block, which cannot hold them", () => {
+    const items = editorMenuItems(fakeEditor({ active: ["codeBlock"] }).editor, actions(), clipboard());
+    expect(row(items, "Format").disabled).toBe(true);
+    expect(row(items, "Link…").disabled).toBe(true);
+    expect(row(items, "Turn into").disabled).toBeFalsy();
   });
 
   it("finds in the note, and searches every note for a short selection", async () => {
@@ -368,5 +390,22 @@ describe("folderMenuItems", () => {
     expect(labels(items)).toEqual(["New note here", "Rename", "-", "Delete folder (notes move to Inbox)"]);
     for (const r of rows(items)) await press(r);
     expect([a.newNote, a.rename, a.remove].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+  });
+});
+
+describe("Turn into Paragraph on a real editor", () => {
+  it.each([
+    ["a bullet list", "<ul><li><p>one</p></li></ul>"],
+    ["a numbered list", "<ol><li><p>one</p></li></ol>"],
+    ["a quote", "<blockquote><p>one</p></blockquote>"],
+    ["a heading", "<h2>one</h2>"],
+  ])("takes the text out of %s", async (_name, html) => {
+    const editor = new RealEditor({ extensions: [StarterKit], content: html });
+    editor.commands.setTextSelection(4);
+    const sub = row(editorMenuItems(editor, actions(), clipboard()), "Turn into").submenu!;
+    await press(row(sub, "Paragraph"));
+    // StarterKit keeps an empty paragraph after a list or a quote
+    expect(editor.getHTML().replace(/<p><\/p>$/, "")).toBe("<p>one</p>");
+    editor.destroy();
   });
 });
