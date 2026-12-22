@@ -11,6 +11,8 @@ interface SearchPanelProps {
   onOpen: (id: string) => void;
   // Changes each time the panel is asked for (a shortcut), so the box gets the focus again
   focusToken?: number;
+  // Words to search for, put in the box when the token changes (for "Search all notes for ..." in a note)
+  seed?: { text: string; token: number };
 }
 
 const LIMIT = 50;
@@ -32,10 +34,18 @@ function Marked({ text, query }: { text: string; query: string }) {
 }
 
 /** Search the title and text of every note; the title matches come first. */
-export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0 }: SearchPanelProps) {
-  const [query, setQuery] = useState("");
+export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0, seed }: SearchPanelProps) {
+  const [query, setQuery] = useState(seed?.text ?? "");
   const [selected, setSelected] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  // A new seed replaces what was typed
+  const seedText = seed?.text;
+  const seedToken = seed?.token;
+  useEffect(() => {
+    if (seedText === undefined) return;
+    setQuery(seedText);
+    setSelected(0);
+  }, [seedText, seedToken]);
   useEffect(() => {
     input.current?.focus();
     input.current?.select();

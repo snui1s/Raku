@@ -22,6 +22,8 @@ interface TabBarProps {
   alsoShownId?: string | null;
   // The window is too narrow for two panes: only "One pane" can be chosen
   narrow?: boolean;
+  // Right-click on a tab: the app shows its menu
+  onTabContextMenu?: (id: string, e: React.MouseEvent) => void;
 }
 
 function Torii() {
@@ -35,7 +37,7 @@ function Torii() {
   );
 }
 
-export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLayout, alsoShownId = null, narrow = false }: TabBarProps) {
+export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLayout, alsoShownId = null, narrow = false, onTabContextMenu }: TabBarProps) {
   return (
     <div
       role="tablist"
@@ -56,6 +58,11 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, layout, onLay
             key={tab.id}
             role="tab"
             aria-selected={selected}
+            onContextMenu={(e) => {
+              if (!onTabContextMenu) return;
+              e.preventDefault();
+              onTabContextMenu(tab.id, e);
+            }}
             data-also-shown={alsoShown || undefined}
             className={`group flex items-center min-w-0 shrink-0 border-r border-app-border text-xs ${
               tab.pinned ? "" : "max-w-52"

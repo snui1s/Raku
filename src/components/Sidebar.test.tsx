@@ -134,6 +134,59 @@ describe("Sidebar drag and drop", () => {
   });
 });
 
+describe("Sidebar folder menu", () => {
+  const rightClickFolder = () => {
+    const header = screen.getByText("Work").closest("div.group")!;
+    return { header, notPrevented: fireEvent.contextMenu(header, { button: 2, clientX: 40, clientY: 50 }) };
+  };
+
+  it("opens on a right-click on the folder, where the pointer is", () => {
+    setup();
+    const { notPrevented } = rightClickFolder();
+    expect(notPrevented).toBe(false);
+    const menu = screen.getByRole("menu", { name: "Actions for Work" });
+    expect((menu.parentElement as HTMLElement).style.left).toBe("40px");
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "New note here",
+      "Rename",
+      "Delete folder (notes move to Inbox)",
+    ]);
+  });
+
+  it("makes a note in the folder", () => {
+    const createNote = vi.fn();
+    setup(notes, { createNote });
+    rightClickFolder();
+    fireEvent.click(screen.getByRole("menuitem", { name: "New note here" }));
+    expect(createNote).toHaveBeenCalledWith("f1");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("starts renaming the folder", () => {
+    setup();
+    rightClickFolder();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    expect(screen.getByDisplayValue("Work")).toBeTruthy();
+  });
+
+  it("deletes the folder", () => {
+    const deleteFolder = vi.fn();
+    setup(notes, { deleteFolder });
+    rightClickFolder();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Delete folder/ }));
+    expect(deleteFolder).toHaveBeenCalledWith("f1");
+  });
+
+  it("leaves the right-click on the rename box to the text menu", () => {
+    setup();
+    rightClickFolder();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const box = screen.getByDisplayValue("Work");
+    expect(fireEvent.contextMenu(box, { button: 2 })).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
 describe("Sidebar note menu", () => {
   // the ellipsis button of a note, by the title of the note
   const trigger = (title: string) => {

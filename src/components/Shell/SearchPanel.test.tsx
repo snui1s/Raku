@@ -112,6 +112,17 @@ describe("SearchPanel", () => {
     expect(open?.textContent).toContain("Shopping");
   });
 
+  it("starts from the seed, and a new seed replaces what was typed", () => {
+    const first = render(<SearchPanel notes={notes} folders={folders} activeId={null} onOpen={vi.fn()} seed={{ text: "milk", token: 1 }} />);
+    const box = screen.getByRole("textbox", { name: "Search all notes" }) as HTMLInputElement;
+    expect(box.value).toBe("milk");
+    fireEvent.change(box, { target: { value: "typed by hand" } });
+    first.rerender(<SearchPanel notes={notes} folders={folders} activeId={null} onOpen={vi.fn()} seed={{ text: "milk", token: 1 }} />);
+    expect(box.value).toBe("typed by hand");
+    first.rerender(<SearchPanel notes={notes} folders={folders} activeId={null} onOpen={vi.fn()} seed={{ text: "milk", token: 2 }} />);
+    expect(box.value).toBe("milk");
+  });
+
   it("takes the focus back, with its text selected, each time it is asked for", () => {
     const { rerender } = render(<SearchPanel notes={notes} folders={folders} activeId={null} onOpen={vi.fn()} focusToken={1} />);
     const box = screen.getByRole("textbox", { name: "Search all notes" }) as HTMLInputElement;

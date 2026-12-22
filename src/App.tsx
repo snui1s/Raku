@@ -33,6 +33,11 @@ import { useNarrow } from "./hooks/useNarrow";
 import { useShortcut } from "./hooks/useShortcut";
 import { useContextMenu } from "./hooks/useContextMenu";
 import { ContextMenu } from "./components/ContextMenu";
+import { LinkDialog } from "./components/LinkDialog";
+import { applyLink, currentHref, removeLink } from "./utils/link";
+import { tabMenuItems, type EditorMenuActions } from "./utils/contextMenuItems";
+import { copyText } from "./utils/clipboard";
+import type { Editor } from "@tiptap/core";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { orderedTabs, type Layout } from "./utils/workspace";
 
@@ -147,7 +152,6 @@ function App() {
     (dom: Element) => paneStates.find((s) => s?.editor?.view.dom === dom)?.editor ?? null,
     [paneStates]
   );
-  const { menu: contextMenu, close: closeContextMenu } = useContextMenu(editorAt);
   const focusedState = paneStates[focusedPane];
   const editor = focusedState?.editor ?? null;
   const dirty = focusedState?.dirty ?? false;
@@ -312,6 +316,51 @@ function App() {
     dispatch({ type: "open", id, target: workspace.layout === "single" ? 1 : ((1 - workspace.active) as 0 | 1) });
   };
 
+  // Words sent from a note to the search panel ("Search all notes for ...")
+  const [searchSeed, setSearchSeed] = useState<{ text: string; token: number } | undefined>();
+  // The link box: which note it is for, and the address it starts from
+  const [linkTarget, setLinkTarget] = useState<{ editor: Editor; href: string } | null>(null);
+
+  // What the right-click menu of a note asks of the app
+  const editorActions = useCallback(
+    (target: Editor): EditorMenuActions => ({
+      findInNote: () => {
+        const pane = paneStates.findIndex((s) => s?.editor === target);
+        setFindPane(pane === 1 ? 1 : 0);
+      },
+      searchAll: (text) => {
+        setSearchSeed((s) => ({ text, token: (s?.token ?? 0) + 1 }));
+        showView("search");
+      },
+      editLink: () => setLinkTarget({ editor: target, href: currentHref(target) }),
+    }),
+    [paneStates, showView]
+  );
+  const { menu: contextMenu, close: closeContextMenu, open: openContextMenu } = useContextMenu({ editorAt, editorActions });
+
+  // Right-click on a tab
+  const openTabMenu = (id: string, e: React.MouseEvent) => {
+    const tab = tabs.find((t) => t.id === id);
+    if (!tab) return;
+    const others = tabs.filter((t) => t.id !== id && !t.pinned);
+    openContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      label: "Tab actions",
+      fromKeyboard: e.button === 0,
+      items: tabMenuItems(
+        { pinned: tab.pinned, othersToClose: others.length, narrow },
+        {
+          close: () => dispatch({ type: "close", id }),
+          closeOthers: () => others.forEach((t) => dispatch({ type: "close", id: t.id })),
+          togglePin: () => dispatch({ type: "pin", id }),
+          openBeside: () => openBeside(id),
+          copyTitle: () => void copyText(tab.title || "Untitled"),
+        }
+      ),
+    });
+  };
+
   // Create first note if none exist (only after localStorage is loaded)
   useEffect(() => {
     if (isLoaded && notes.length === 0) {
@@ -395,6 +444,27 @@ function App() {
         />
       )}
 
+      <LinkDialog
+        open={linkTarget !== null}
+        href={linkTarget?.href ?? ""}
+        onApply={(href) => {
+          if (linkTarget) applyLink(linkTarget.editor, href);
+          setLinkTarget(null);
+        }}
+        onRemove={
+          linkTarget?.href
+            ? () => {
+                removeLink(linkTarget.editor);
+                setLinkTarget(null);
+              }
+            : undefined
+        }
+        onCancel={() => {
+          linkTarget?.editor.commands.focus();
+          setLinkTarget(null);
+        }}
+      />
+
       <ConfirmDialog
         open={noteToDelete !== null}
         title="Delete this note?"
@@ -427,6 +497,7 @@ function App() {
             layout={layout}
             narrow={narrow}
             onLayout={(l) => dispatch({ type: "layout", layout: l })}
+            onTabContextMenu={openTabMenu}
             alsoShownId={layout === "single" ? null : paneNotes[1 - focusedPane]}
           />
           <Header
@@ -498,7 +569,7 @@ function App() {
               onOpenBeside={narrow ? undefined : openBeside}
             />
           ) : sideView === "search" ? (
-            <SearchPanel notes={notes} folders={folders} activeId={focusedId} onOpen={openNote} focusToken={searchFocus} />
+            <SearchPanel notes={notes} folders={folders} activeId={focusedId} onOpen={openNote} focusToken={searchFocus} seed={searchSeed} />
           ) : sideView === "outline" ? (
             <OutlinePanel editor={editor} />
           ) : (

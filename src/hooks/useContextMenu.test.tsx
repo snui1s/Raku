@@ -18,15 +18,18 @@ const rightClick = (target: Element, init: MouseEventInit = {}) => {
 };
 
 const editorStub = {
-  state: { selection: { empty: false } },
+  state: { selection: { empty: false, from: 1, to: 4 }, doc: { textBetween: () => "milk" } },
   isEditable: true,
+  isActive: () => false,
+  can: () => ({ undo: () => true, redo: () => true }),
   commands: { focus: () => true },
   chain: () => ({}),
   view: { pasteText: () => {} },
 } as unknown as Editor;
 
+const noActions = { findInNote: () => {}, searchAll: () => {}, editLink: () => {} };
 const mount = (editorAt: (dom: Element) => Editor | null = () => null) =>
-  renderHook(() => useContextMenu(editorAt));
+  renderHook(() => useContextMenu({ editorAt, editorActions: () => noActions }));
 
 describe("useContextMenu", () => {
   it("opens the text menu at the pointer for a text box", () => {
@@ -47,7 +50,10 @@ describe("useContextMenu", () => {
     const { result } = mount((d) => (d === dom ? editorStub : null));
     rightClick(p);
     const labels = result.current.menu?.items.map((i) => (i === "separator" ? "-" : i.label));
-    expect(labels).toEqual(["Cut", "Copy", "Paste", "Select all", "-", "Bold", "Italic"]);
+    expect(labels).toEqual([
+      "Undo", "Redo", "-", "Cut", "Copy", "Paste as plain text", "Select all", "-",
+      "Format", "Turn into", "Insert", "Link…", "-", "Find in this note", "Search all notes for “milk”",
+    ]);
   });
 
   it("shows no menu anywhere else, and not the browser's either", () => {
@@ -95,6 +101,14 @@ describe("useContextMenu", () => {
     const input = document.body.appendChild(document.createElement("input"));
     rightClick(input, { button: 0 });
     expect(result.current.menu?.fromKeyboard).toBe(true);
+    act(() => result.current.close());
+    expect(result.current.menu).toBeNull();
+  });
+
+  it("lets a component open its own menu through open()", () => {
+    const { result } = mount();
+    act(() => result.current.open({ x: 5, y: 6, label: "Tab actions", items: [{ label: "Close", run: () => {} }], fromKeyboard: false }));
+    expect(result.current.menu?.label).toBe("Tab actions");
     act(() => result.current.close());
     expect(result.current.menu).toBeNull();
   });

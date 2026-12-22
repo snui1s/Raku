@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { ContextMenuItem } from "../components/ContextMenu";
-import { editorMenuItems, fieldMenuItems, isTextField } from "../utils/contextMenuItems";
+import { editorMenuItems, fieldMenuItems, isTextField, type EditorMenuActions } from "../utils/contextMenuItems";
 
 export interface OpenContextMenu {
   x: number;
@@ -11,15 +11,25 @@ export interface OpenContextMenu {
   fromKeyboard: boolean;
 }
 
+interface UseContextMenuOptions {
+  /** Finds the note editor a click landed in, from its `.ProseMirror` element. */
+  editorAt: (dom: Element) => Editor | null;
+  /** What the note's menu asks the app to do (find, search all notes, edit a link) for that editor. */
+  editorActions: (editor: Editor) => EditorMenuActions;
+}
+
 /**
- * Replaces the browser's right-click menu. A note and a text box get Cut, Copy, Paste and Select all;
- * a component that has its own menu calls preventDefault on the event first, and is left alone. Anywhere
- * else nothing opens, so no Back, Reload or Inspect. Shift + right-click still gives the browser's menu.
- * `editorAt` finds the note editor a click landed in.
+ * Replaces the browser's right-click menu. A note and a text box get their own menus; a component that
+ * has a menu of its own (a tab, a folder, a note in the list) calls preventDefault on the event first,
+ * and is left alone. Anywhere else nothing opens, so no Back, Reload or Inspect. Shift + right-click
+ * still gives the browser's menu, for debugging.
+ *
+ * `open` lets those components show their menu in the same place the others use.
  */
-export function useContextMenu(editorAt: (dom: Element) => Editor | null) {
+export function useContextMenu({ editorAt, editorActions }: UseContextMenuOptions) {
   const [menu, setMenu] = useState<OpenContextMenu | null>(null);
   const close = useCallback(() => setMenu(null), []);
+  const open = useCallback((next: OpenContextMenu) => setMenu(next), []);
 
   useEffect(() => {
     const onContextMenu = (e: MouseEvent) => {
@@ -41,14 +51,20 @@ export function useContextMenu(editorAt: (dom: Element) => Editor | null) {
       const dom = target.closest(".ProseMirror");
       const editor = dom ? editorAt(dom) : null;
       if (editor) {
-        setMenu({ x: e.clientX, y: e.clientY, label: "Text actions", items: editorMenuItems(editor), fromKeyboard });
+        setMenu({
+          x: e.clientX,
+          y: e.clientY,
+          label: "Text actions",
+          items: editorMenuItems(editor, editorActions(editor)),
+          fromKeyboard,
+        });
         return;
       }
       setMenu(null);
     };
     document.addEventListener("contextmenu", onContextMenu);
     return () => document.removeEventListener("contextmenu", onContextMenu);
-  }, [editorAt]);
+  }, [editorAt, editorActions]);
 
-  return { menu, close };
+  return { menu, close, open };
 }

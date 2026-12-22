@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Note, Folder } from "../hooks/useNotes";
 import { shortcut } from "../utils/platform";
+import { ContextMenu } from "./ContextMenu";
+import { folderMenuItems } from "../utils/contextMenuItems";
 import { ICON, barBtn, menuItem as sharedMenuItem, menuPanel } from "./ui/styles";
 
 interface SidebarProps {
@@ -112,6 +114,8 @@ export function Sidebar({
   } | null>(null);
   // The menu is drawn on top of everything (a folder hides what spills out of it). It opens upward when there is no room below.
   const [flipUp, setFlipUp] = useState(false);
+  // Right-click on a folder: where the pointer was, and which folder
+  const [folderMenu, setFolderMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [pendingDeleteFolder, setPendingDeleteFolder] = useState<string | null>(
     null,
   );
@@ -605,7 +609,15 @@ export function Sidebar({
                 data-drop={folder.id}
                 className={`mb-0.5 rounded transition-[background-color,outline-color] duration-(--motion-ui) ease-(--ease-out) ${zoneClass(folder.id)}`}
               >
-                <div className="group relative flex items-center">
+                <div
+                  className="group relative flex items-center"
+                  onContextMenu={(e) => {
+                    // the rename box keeps the text menu
+                    if ((e.target as Element).closest("input")) return;
+                    e.preventDefault();
+                    setFolderMenu({ id: folder.id, x: e.clientX, y: e.clientY });
+                  }}
+                >
                   <button
                     onClick={() =>
                       setOpenFolders((p) => ({ ...p, [folder.id]: !open }))
@@ -753,6 +765,27 @@ export function Sidebar({
           <span className="truncate">{drag.title}</span>
         </div>
       )}
+      {folderMenu &&
+        (() => {
+          const folder = folders.find((f) => f.id === folderMenu.id);
+          if (!folder) return null;
+          return (
+            <ContextMenu
+              x={folderMenu.x}
+              y={folderMenu.y}
+              label={`Actions for ${folder.name}`}
+              onClose={() => setFolderMenu(null)}
+              items={folderMenuItems({
+                newNote: () => createNote(folder.id),
+                rename: () => {
+                  setFolderRename(folder.name);
+                  setRenamingFolderId(folder.id);
+                },
+                remove: () => deleteFolder(folder.id),
+              })}
+            />
+          );
+        })()}
     </aside>
   );
 }
