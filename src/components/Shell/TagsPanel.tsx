@@ -66,7 +66,7 @@ export function TagsPanel({ notes, activeId, onOpen }: TagsPanelProps) {
                         aria-current={note.id === activeId ? "true" : undefined}
                         className={`w-full text-left pl-8 pr-3 h-(--row) rounded flex items-center truncate text-(length:--fs) hover:bg-app-tertiary ${
                           note.id === activeId
-                            ? "bg-accent/15 font-medium text-app-text shadow-[inset_2px_0_0_var(--color-accent)]"
+                            ? "bg-accent/15 font-medium text-app-text"
                             : "text-app-muted"
                         }`}
                       >

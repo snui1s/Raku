@@ -72,7 +72,7 @@ export function OutlinePanel({ editor }: OutlinePanelProps) {
                   style={{ paddingLeft: `${0.75 + (item.level - top) * 0.75}rem` }}
                   className={`w-full text-left pr-3 h-(--row) rounded flex items-center truncate text-(length:--fs) hover:bg-app-tertiary ${
                     i === current
-                      ? "bg-accent/15 font-medium text-app-text shadow-[inset_2px_0_0_var(--color-accent)]"
+                      ? "bg-accent/15 font-medium text-app-text"
                       : item.level === top
                         ? "text-app-text"
                         : "text-app-muted"

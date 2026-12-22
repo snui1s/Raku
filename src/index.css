@@ -772,7 +772,8 @@ svg.lucide {
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > * {
   counter-increment: raku-line;
 }
-:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > :not(p, h1, h2, h3, h4) {
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > :not(p, h1, h2, h3, h4),
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > p.is-editor-empty:first-child {
   position: relative;
 }
 
@@ -798,7 +799,8 @@ svg.lucide {
 }
 
 /* other blocks: at the top edge, as tall as one paragraph line */
-:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > :not(p, h1, h2, h3, h4)::after {
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > :not(p, h1, h2, h3, h4)::after,
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > p.is-editor-empty:first-child::after {
   content: counter(raku-line);
   position: absolute;
   left: -4rem;
@@ -821,6 +823,23 @@ svg.lucide {
   line-height: 1.3125rem;
 }
 
+/* The empty-note placeholder is the ::before of the first paragraph, which the line-number rule above also
+   styles (a narrow box, shifted left, small mono). Put it back to plain text in the text column. */
+:is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > p.is-editor-empty:first-child::before {
+  content: "Start writing...";
+  float: left;
+  height: 0;
+  width: auto;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  white-space: inherit;
+  opacity: 1;
+  color: var(--raku-text-muted);
+}
+
 /* A notebook's margin line: thin, down the whole page, 0.5rem after the line numbers (2.5rem wide)
    and 1rem before the text (4rem in). It is drawn on the scrolling area so it runs past a
    short note to the bottom and scrolls with the text. 0.5rem is the left padding of the area and of the
@@ -834,7 +853,8 @@ main[data-margin-line] {
 }
 
 [data-gutter="dashes"] .ProseMirror > :is(p, h1, h2, h3, h4)::before,
-[data-gutter="dashes"] .ProseMirror > :not(p, h1, h2, h3, h4)::after {
+[data-gutter="dashes"] .ProseMirror > :not(p, h1, h2, h3, h4)::after,
+[data-gutter="dashes"] .ProseMirror > p.is-editor-empty:first-child::after {
   content: "\2013";
 }
 :is([data-gutter="numbers"], [data-gutter="dashes"]) .ProseMirror > .raku-current-line::before,

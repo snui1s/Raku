@@ -70,7 +70,6 @@ export function NotePane({
   const { editor, dirty, flush } = useNoteEditor(note, {
     updateNote,
     delay: settings.autosaveDelay,
-    spellcheck: settings.spellcheck,
     autofocus: index === 0,
   });
 

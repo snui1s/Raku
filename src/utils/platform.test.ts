@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMac, modLabel, shortcut } from "./platform";
+import { isMac, modLabel, pressed, shortcut } from "./platform";
 
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
@@ -51,5 +51,37 @@ describe("shortcut", () => {
   it("keeps a plus sign key, written as ++", () => {
     expect(shortcut("Mod++", WIN)).toBe("Ctrl++");
     expect(shortcut("Mod++", MAC)).toBe("⌘+");
+  });
+});
+
+describe("pressed", () => {
+  const ev = (key: string, code: string) => ({ key, code });
+
+  it("matches the letter the layout produces, in either case", () => {
+    expect(pressed(ev("w", "KeyW"), "w")).toBe(true);
+    expect(pressed(ev("W", "KeyW"), "w")).toBe(true);
+    // AZERTY: the key marked Z sits where QWERTY has W, and must not count as W
+    expect(pressed(ev("z", "KeyW"), "w")).toBe(false);
+  });
+
+  it("falls back to the physical key when the layout types another script, such as Thai", () => {
+    expect(pressed(ev("ไ", "KeyW"), "w")).toBe(true);
+    expect(pressed(ev("ื", "KeyN"), "n")).toBe(true);
+    expect(pressed(ev("ด", "KeyF"), "f")).toBe(true);
+    expect(pressed(ev("ฃ", "Backslash"), "\\")).toBe(true);
+    expect(pressed(ev("จ", "Digit0"), "0")).toBe(true);
+    expect(pressed(ev("ข", "Minus"), "-")).toBe(true);
+    expect(pressed(ev("ช", "Equal"), "=")).toBe(true);
+    expect(pressed(ev("ไ", "KeyW"), "n")).toBe(false);
+  });
+
+  it("goes by the place of the key for Shift shortcuts that type punctuation, and leaves Dvorak alone", () => {
+    expect(pressed({ key: "(", code: "KeyZ", shiftKey: true }, "z")).toBe(true);
+    // Dvorak types a comma where QWERTY has W: Ctrl+, is not Ctrl+W
+    expect(pressed(ev(",", "KeyW"), "w")).toBe(false);
+  });
+
+  it("does not take a named key for a letter", () => {
+    expect(pressed(ev("Escape", "Escape"), "e")).toBe(false);
   });
 });

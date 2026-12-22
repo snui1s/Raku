@@ -17,6 +17,9 @@ import {
 } from "lucide-react";
 import { Note, Folder } from "../hooks/useNotes";
 import { shortcut } from "../utils/platform";
+import { ContextMenu } from "./ContextMenu";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { folderMenuItems } from "../utils/contextMenuItems";
 import { ICON, barBtn, menuItem as sharedMenuItem, menuPanel } from "./ui/styles";
 
 interface SidebarProps {
@@ -59,6 +62,9 @@ const formatNoteDate = (ts: number) => {
 const smallBtn = barBtn();
 
 type NoteSection = "pinned" | "list";
+
+// Room the note menu needs to the right of the pointer so it is not cut off (its widest row plus padding)
+const NOTE_MENU_ROOM = 200;
 
 const menuItem = `${sharedMenuItem()} text-xs! px-2!`;
 
@@ -104,11 +110,15 @@ export function Sidebar({
     id: string;
     section: NoteSection;
     view: "actions" | "move";
-    // where the "…" button is, so the menu can sit under it
-    anchor: { top: number; bottom: number; right: number };
+    // where the "…" button is (the menu hangs from its right edge), or where the pointer was (from its left edge)
+    anchor: { top: number; bottom: number; right?: number; left?: number };
   } | null>(null);
   // The menu is drawn on top of everything (a folder hides what spills out of it). It opens upward when there is no room below.
   const [flipUp, setFlipUp] = useState(false);
+  // Right-click on a folder: where the pointer was, and which folder
+  const [folderMenu, setFolderMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  // "Delete folder" in that menu asks first, like the trash button does with its second click
+  const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
   const [pendingDeleteFolder, setPendingDeleteFolder] = useState<string | null>(
     null,
   );
@@ -247,7 +257,8 @@ export function Sidebar({
   useLayoutEffect(() => {
     if (!menuView || !menuRef.current) return;
     setFlipUp(menuRef.current.getBoundingClientRect().bottom > window.innerHeight - 8);
-  }, [menuView]);
+    // the anchor too: a second right-click on the same note puts the menu somewhere else
+  }, [menuView, noteMenu?.anchor]);
 
   // The menu does not move with the list, so a scroll or a resize closes it
   useEffect(() => {
@@ -327,7 +338,22 @@ export function Sidebar({
     const isDragged = drag?.id === note.id;
     const menuOpen = noteMenu?.id === note.id && noteMenu.section === section;
     return (
-      <div key={note.id} className="group relative flex items-center gap-0.5">
+      <div
+        key={note.id}
+        className="group relative flex items-center gap-0.5"
+        // Right-click opens the same menu as the "…" button, at the pointer. The rename box keeps the text menu.
+        onContextMenu={(e) => {
+          if ((e.target as Element).closest("input")) return;
+          e.preventDefault();
+          setFlipUp(false);
+          setNoteMenu({
+            id: note.id,
+            section,
+            view: "actions",
+            anchor: { top: e.clientY, bottom: e.clientY, left: Math.min(e.clientX, window.innerWidth - NOTE_MENU_ROOM) },
+          });
+        }}
+      >
         <button
           onPointerDown={(e) => startPointerDrag(e, note)}
           onClick={(e) => {
@@ -341,7 +367,7 @@ export function Sidebar({
               : ""
           }${
             active
-              ? "bg-accent/15 text-app-text font-medium shadow-[inset_2px_0_0_var(--color-accent)]"
+              ? "bg-accent/15 text-app-text font-medium"
               : "text-app-text hover:bg-app-tertiary"
           }`}
         >
@@ -406,12 +432,14 @@ export function Sidebar({
             onKeyDown={onMenuKeyDown}
             style={{
               position: "fixed",
-              right: window.innerWidth - noteMenu.anchor.right,
+              ...(noteMenu.anchor.left !== undefined
+                ? { left: noteMenu.anchor.left }
+                : { right: window.innerWidth - (noteMenu.anchor.right ?? 0) }),
               ...(flipUp
                 ? { bottom: window.innerHeight - noteMenu.anchor.top + 4 }
                 : { top: noteMenu.anchor.bottom + 4 }),
             }}
-            className={`${menuPanel} min-w-[10.625rem] p-1.5 text-xs ${flipUp ? "origin-bottom-right" : "origin-top-right"}`}
+            className={`${menuPanel} min-w-[10.625rem] p-1.5 text-xs ${noteMenu.anchor.left !== undefined ? (flipUp ? "origin-bottom-left" : "origin-top-left") : flipUp ? "origin-bottom-right" : "origin-top-right"}`}
           >
             {noteMenu.view === "actions" ? (
               <>
@@ -585,7 +613,15 @@ export function Sidebar({
                 data-drop={folder.id}
                 className={`mb-0.5 rounded transition-[background-color,outline-color] duration-(--motion-ui) ease-(--ease-out) ${zoneClass(folder.id)}`}
               >
-                <div className="group relative flex items-center">
+                <div
+                  className="group relative flex items-center"
+                  onContextMenu={(e) => {
+                    // the rename box keeps the text menu
+                    if ((e.target as Element).closest("input")) return;
+                    e.preventDefault();
+                    setFolderMenu({ id: folder.id, x: e.clientX, y: e.clientY });
+                  }}
+                >
                   <button
                     onClick={() =>
                       setOpenFolders((p) => ({ ...p, [folder.id]: !open }))
@@ -732,6 +768,41 @@ export function Sidebar({
           <FileText size={ICON.small} className="text-accent shrink-0" />
           <span className="truncate">{drag.title}</span>
         </div>
+      )}
+      {folderMenu &&
+        (() => {
+          const folder = folders.find((f) => f.id === folderMenu.id);
+          if (!folder) return null;
+          return (
+            <ContextMenu
+              x={folderMenu.x}
+              y={folderMenu.y}
+              label={`Actions for ${folder.name}`}
+              onClose={() => setFolderMenu(null)}
+              items={folderMenuItems({
+                newNote: () => createNote(folder.id),
+                rename: () => {
+                  setFolderRename(folder.name);
+                  setRenamingFolderId(folder.id);
+                },
+                remove: () => setFolderToDelete(folder),
+              })}
+            />
+          );
+        })()}
+      {createPortal(
+        <ConfirmDialog
+          open={folderToDelete !== null}
+          title="Delete this folder?"
+          message={`"${folderToDelete?.name ?? ""}" is deleted. Its notes move to Inbox.`}
+          confirmLabel="Delete folder"
+          onConfirm={() => {
+            if (folderToDelete) deleteFolder(folderToDelete.id);
+            setFolderToDelete(null);
+          }}
+          onCancel={() => setFolderToDelete(null)}
+        />,
+        document.body,
       )}
     </aside>
   );

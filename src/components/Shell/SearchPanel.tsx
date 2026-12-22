@@ -11,6 +11,8 @@ interface SearchPanelProps {
   onOpen: (id: string) => void;
   // Changes each time the panel is asked for (a shortcut), so the box gets the focus again
   focusToken?: number;
+  // Words to search for, put in the box when the token changes (for "Search all notes for ..." in a note)
+  seed?: { text: string; token: number };
 }
 
 const LIMIT = 50;
@@ -32,10 +34,18 @@ function Marked({ text, query }: { text: string; query: string }) {
 }
 
 /** Search the title and text of every note; the title matches come first. */
-export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0 }: SearchPanelProps) {
-  const [query, setQuery] = useState("");
+export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0, seed }: SearchPanelProps) {
+  const [query, setQuery] = useState(seed?.text ?? "");
   const [selected, setSelected] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  // A new seed replaces what was typed
+  const seedText = seed?.text;
+  const seedToken = seed?.token;
+  useEffect(() => {
+    if (seedText === undefined) return;
+    setQuery(seedText);
+    setSelected(0);
+  }, [seedText, seedToken]);
   useEffect(() => {
     input.current?.focus();
     input.current?.select();
@@ -91,7 +101,7 @@ export function SearchPanel({ notes, folders, activeId, onOpen, focusToken = 0 }
                 onClick={() => onOpen(note.id)}
                 onMouseMove={() => setSelected(i)}
                 className={`w-full text-left px-3 py-1.5 rounded flex flex-col gap-0.5 ${
-                  note.id === activeId ? "shadow-[inset_2px_0_0_var(--color-accent)]" : ""
+                  note.id === activeId ? "font-medium" : ""
                 } ${i === at ? "bg-accent/15" : "hover:bg-app-tertiary"}`}
               >
                 <span className="flex items-baseline gap-2">

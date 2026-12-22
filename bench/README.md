@@ -54,3 +54,23 @@ These numbers depend on how many notes you have.
 Close Raku first. The app opens with your normal notes and nothing is modified. The first run is
 discarded as a warm-up. The script itself was checked with a stand-in Windows app; run it against Raku
 on your machine and add your numbers to the project README.
+
+### After the dense layout (v1.1.3 + rail, tags, side panel, font size)
+
+Release build of `main` at `f3e22e8` plus the new-note focus change, run on the same machine as the
+reference above (Intel Core Ultra 7 258V, 32 GB RAM, Windows 11), 8 runs after 1 warm-up, against the
+same notes (43 of them).
+
+| Metric | One pane | Two panes side by side | v1.1.0 (one pane) |
+|---|---:|---:|---:|
+| Window shown | 66 ms | 72 ms | 78 ms |
+| Settled (ready) | 1,316 ms | 1,334 ms | 1,907 ms |
+| Idle memory (all processes) | 133 MB | 141 MB | 170 MB |
+
+The two-pane run had the two largest notes open (about 47 KB and 22 KB of stored JSON) in a separate
+WebView2 profile with the layout saved beforehand, and two editors mounted with their text. Two panes
+cost about 8 MB more than one, well inside the 20 MB limit set in the dense layout plan.
+
+Caveats: the v1.1.0 column was measured on an earlier build, not re-run now, so part of the drop may
+come from earlier releases (the startup and image work in v1.1.x) and not from the layout. Idle memory
+only; typing in a very long note and a note with many images were not measured.

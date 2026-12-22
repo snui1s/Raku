@@ -24,20 +24,26 @@ describe("sanitizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = sanitizeSettings({ paperZoom: 150, paperWidth: "wide", lineHeight: 2.1, spellcheck: true, autosaveDelay: 5000 });
+    const s = sanitizeSettings({ paperZoom: 150, paperWidth: "wide", lineHeight: 2.1, reduceMotion: true, autosaveDelay: 5000 });
     expect(s.paperZoom).toBe(150);
     expect(s.paperWidth).toBe("wide");
     expect(s.lineHeight).toBe(2.1);
-    expect(s.spellcheck).toBe(true);
+    expect(s.reduceMotion).toBe(true);
     expect(s.autosaveDelay).toBe(5000);
   });
 
+  it("drops the spell check setting that older versions saved", () => {
+    const s = sanitizeSettings({ spellcheck: true, paperWidth: "wide" });
+    expect("spellcheck" in s).toBe(false);
+    expect(s.paperWidth).toBe("wide");
+  });
+
   it("repairs out-of-range or wrong-typed fields individually", () => {
-    const s = sanitizeSettings({ paperZoom: 5000, paperWidth: "huge", lineHeight: 7, spellcheck: "yes", autosaveDelay: 1, showNoteInfo: false });
+    const s = sanitizeSettings({ paperZoom: 5000, paperWidth: "huge", lineHeight: 7, reduceMotion: "yes", autosaveDelay: 1, showNoteInfo: false });
     expect(s.paperZoom).toBe(ZOOM_MAX);
     expect(s.paperWidth).toBe(DEFAULT_SETTINGS.paperWidth);
     expect(s.lineHeight).toBe(DEFAULT_SETTINGS.lineHeight);
-    expect(s.spellcheck).toBe(DEFAULT_SETTINGS.spellcheck);
+    expect(s.reduceMotion).toBe(DEFAULT_SETTINGS.reduceMotion);
     expect(s.autosaveDelay).toBe(DEFAULT_SETTINGS.autosaveDelay);
     expect(s.showNoteInfo).toBe(false);
   });

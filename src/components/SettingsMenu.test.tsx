@@ -29,6 +29,12 @@ const setup = (open = true, settings = DEFAULT_SETTINGS) => {
 };
 
 describe("SettingsMenu", () => {
+  it("lists the shortcuts for a new note and for closing a tab", () => {
+    setup();
+    expect(screen.getByText("New note")).toBeTruthy();
+    expect(screen.getByText("Close tab")).toBeTruthy();
+  });
+
   it("opens from the gear button", () => {
     const p = setup(false);
     fireEvent.click(screen.getByTitle("Settings"));
@@ -60,8 +66,9 @@ describe("SettingsMenu", () => {
     expect(p.update).toHaveBeenCalledWith({ lineHeight: 2.1 });
     fireEvent.click(screen.getByRole("radio", { name: "5s" }));
     expect(p.update).toHaveBeenCalledWith({ autosaveDelay: 5000 });
-    fireEvent.click(screen.getByRole("switch", { name: "Spell check" }));
-    expect(p.update).toHaveBeenCalledWith({ spellcheck: true });
+    fireEvent.click(screen.getByRole("switch", { name: "Show edit time" }));
+    expect(p.update).toHaveBeenCalledWith({ showNoteInfo: false });
+    expect(screen.queryByRole("switch", { name: "Spell check" })).toBeNull();
     fireEvent.click(screen.getByRole("switch", { name: "Dark mode" }));
     expect(p.setIsDark).toHaveBeenCalledWith(true);
   });

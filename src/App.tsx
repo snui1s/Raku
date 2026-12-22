@@ -23,13 +23,21 @@ import { ExportActions } from "./components/ExportMenu";
 import { SettingsMenu } from "./components/SettingsMenu";
 import { useSettings } from "./hooks/useSettings";
 import { ZOOM_STEP } from "./utils/settings";
-import { shortcut } from "./utils/platform";
+import { pressed, shortcut } from "./utils/platform";
 import { countTags } from "./utils/tags";
 
 // Hooks
 import { useAppUpdate } from "./hooks/useAppUpdate";
 import { flushAllEditors } from "./hooks/useNoteEditor";
 import { useNarrow } from "./hooks/useNarrow";
+import { useShortcut } from "./hooks/useShortcut";
+import { useContextMenu } from "./hooks/useContextMenu";
+import { ContextMenu } from "./components/ContextMenu";
+import { LinkDialog } from "./components/LinkDialog";
+import { applyLink, currentHref, removeLink } from "./utils/link";
+import { tabMenuItems, type EditorMenuActions } from "./utils/contextMenuItems";
+import { copyText } from "./utils/clipboard";
+import type { Editor } from "@tiptap/core";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { orderedTabs, type Layout } from "./utils/workspace";
 
@@ -56,7 +64,7 @@ function App() {
   // Keyboard shortcut Ctrl+Shift+Z or Esc to toggle/exit Zen mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z") {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && pressed(e, "z")) {
         e.preventDefault();
         setZenMode((prev) => !prev);
       } else if (e.key === "Escape" && zenMode) {
@@ -139,6 +147,11 @@ function App() {
       return next;
     });
   }, []);
+  // Right-click: our own menu in a note and in text boxes, none of the browser's
+  const editorAt = useCallback(
+    (dom: Element) => paneStates.find((s) => s?.editor?.view.dom === dom)?.editor ?? null,
+    [paneStates]
+  );
   const focusedState = paneStates[focusedPane];
   const editor = focusedState?.editor ?? null;
   const dirty = focusedState?.dirty ?? false;
@@ -166,13 +179,13 @@ function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      if (e.key === "=" || e.key === "+") {
+      if (pressed(e, "=") || e.key === "+") {
         e.preventDefault();
         zoomBy(ZOOM_STEP);
-      } else if (e.key === "-") {
+      } else if (pressed(e, "-")) {
         e.preventDefault();
         zoomBy(-ZOOM_STEP);
-      } else if (e.key === "0") {
+      } else if (pressed(e, "0")) {
         e.preventDefault();
         resetZoom();
       }
@@ -184,7 +197,7 @@ function App() {
   // Ctrl+Shift+F: search every note, in the side panel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && pressed(e, "f")) {
         e.preventDefault();
         showView("search");
       }
@@ -197,7 +210,7 @@ function App() {
   const [findPane, setFindPane] = useState<0 | 1 | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && pressed(e, "f")) {
         e.preventDefault(); // not the webview's own find
         setFindPane(focusedPane);
       }
@@ -210,7 +223,7 @@ function App() {
   useEffect(() => {
     const next: Record<Layout, Layout> = { single: "cols", cols: "rows", rows: "single" };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && pressed(e, "\\")) {
         e.preventDefault();
         // A window that is too narrow shows one pane whatever the layout, so there is nothing to cycle
         if (!narrow) dispatch({ type: "layout", layout: next[workspace.layout] });
@@ -224,7 +237,7 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && pressed(e, "k")) {
         e.preventDefault();
         setPaletteOpen((o) => !o);
       }
@@ -233,17 +246,17 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // New note (Ctrl+N), the same as the + in the tab bar. The settings menu lists this shortcut.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        void createNote(null);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [createNote]);
+  // A new note opens with the caret in it, so you can type at once. Every way to make a note goes through here.
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
+  const newNote = useCallback(
+    async (folderId: string | null = null) => {
+      await createNote(folderId);
+      requestAnimationFrame(() => editorRef.current?.commands.focus());
+    },
+    [createNote]
+  );
+  useShortcut("n", () => void newNote(null));
 
   const folderNameOf = (id?: string | null) =>
     folders.find((f) => f.id === id)?.name ?? "Inbox";
@@ -267,16 +280,7 @@ function App() {
     };
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        saveNow();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [saveNow]);
+  useShortcut("s", saveNow);
 
   // Save every open editor when the window closes
   useEffect(() => {
@@ -312,6 +316,51 @@ function App() {
     dispatch({ type: "open", id, target: workspace.layout === "single" ? 1 : ((1 - workspace.active) as 0 | 1) });
   };
 
+  // Words sent from a note to the search panel ("Search all notes for ...")
+  const [searchSeed, setSearchSeed] = useState<{ text: string; token: number } | undefined>();
+  // The link box: which note it is for, and the address it starts from
+  const [linkTarget, setLinkTarget] = useState<{ editor: Editor; href: string } | null>(null);
+
+  // What the right-click menu of a note asks of the app
+  const editorActions = useCallback(
+    (target: Editor): EditorMenuActions => ({
+      findInNote: () => {
+        const pane = paneStates.findIndex((s) => s?.editor === target);
+        setFindPane(pane === 1 ? 1 : 0);
+      },
+      searchAll: (text) => {
+        setSearchSeed((s) => ({ text, token: (s?.token ?? 0) + 1 }));
+        showView("search");
+      },
+      editLink: () => setLinkTarget({ editor: target, href: currentHref(target) }),
+    }),
+    [paneStates, showView]
+  );
+  const { menu: contextMenu, close: closeContextMenu, open: openContextMenu } = useContextMenu({ editorAt, editorActions });
+
+  // Right-click on a tab
+  const openTabMenu = (id: string, e: React.MouseEvent) => {
+    const tab = tabs.find((t) => t.id === id);
+    if (!tab) return;
+    const others = tabs.filter((t) => t.id !== id && !t.pinned);
+    openContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      label: "Tab actions",
+      fromKeyboard: e.button === 0,
+      items: tabMenuItems(
+        { pinned: tab.pinned, othersToClose: others.length, narrow },
+        {
+          close: () => dispatch({ type: "close", id }),
+          closeOthers: () => others.forEach((t) => dispatch({ type: "close", id: t.id })),
+          togglePin: () => dispatch({ type: "pin", id }),
+          openBeside: () => openBeside(id),
+          copyTitle: () => void copyText(tab.title || "Untitled"),
+        }
+      ),
+    });
+  };
+
   // Create first note if none exist (only after localStorage is loaded)
   useEffect(() => {
     if (isLoaded && notes.length === 0) {
@@ -326,10 +375,34 @@ function App() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const noteToDelete = pendingDelete ? notes.find((n) => n.id === pendingDelete) ?? null : null;
 
+  // Close the tab of the note in the focused pane, the same as its x. A pinned tab has no x and stays.
+  const closeShownTab = useCallback(() => {
+    if (!shownNote || workspace.pinned.includes(shownNote.id)) return;
+    dispatch({ type: "close", id: shownNote.id });
+  }, [shownNote, workspace.pinned, dispatch]);
+  // Ctrl+W does that, but not behind a dialog. (The palette command runs while the palette is still open.)
+  useShortcut("w", () => {
+    if (!paletteOpen && !isSettingsOpen && !pendingDelete) closeShownTab();
+  });
+
+  // A right-click menu or the link box belongs to the note it was opened on. The editor of a pane is
+  // reused, so when another note takes its place they close rather than act on that one.
+  const [firstPaneNote, secondPaneNote] = paneNotes;
+  useEffect(() => {
+    closeContextMenu();
+    setLinkTarget(null);
+  }, [firstPaneNote, secondPaneNote, closeContextMenu]);
+
+  // Words sent from a note are for that visit to the search panel only
+  useEffect(() => {
+    if (!sidebarOpen || sideView !== "search") setSearchSeed(undefined);
+  }, [sidebarOpen, sideView]);
+
   // What Ctrl+K offers after a ">"
   const paletteCommands = useMemo<PaletteCommand[]>(
     () => [
       { key: "c-save", label: "Save the note", hint: shortcut("Mod+S"), run: () => void saveNow() },
+      { key: "c-close", label: "Close this tab", hint: shortcut("Mod+W"), run: closeShownTab },
       { key: "c-find", label: "Find in this note", hint: shortcut("Mod+F"), run: () => setFindPane(focusedPane) },
       { key: "c-search", label: "Search all notes", hint: shortcut("Mod+Shift+F"), run: () => showView("search") },
       { key: "c-notes", label: "Show the notes panel", run: () => showView("notes") },
@@ -345,7 +418,7 @@ function App() {
             { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
           ]),
     ],
-    [saveNow, focusedPane, showView, sidebarOpen, narrow, dispatch]
+    [saveNow, closeShownTab, focusedPane, showView, sidebarOpen, narrow, dispatch]
   );
 
   if (loadError) {
@@ -376,6 +449,38 @@ function App() {
         </div>
       )}
 
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          label={contextMenu.label}
+          items={contextMenu.items}
+          fromKeyboard={contextMenu.fromKeyboard}
+          onClose={closeContextMenu}
+        />
+      )}
+
+      <LinkDialog
+        open={linkTarget !== null}
+        href={linkTarget?.href ?? ""}
+        onApply={(href) => {
+          if (linkTarget) applyLink(linkTarget.editor, href);
+          setLinkTarget(null);
+        }}
+        onRemove={
+          linkTarget?.href
+            ? () => {
+                removeLink(linkTarget.editor);
+                setLinkTarget(null);
+              }
+            : undefined
+        }
+        onCancel={() => {
+          linkTarget?.editor.commands.focus();
+          setLinkTarget(null);
+        }}
+      />
+
       <ConfirmDialog
         open={noteToDelete !== null}
         title="Delete this note?"
@@ -404,10 +509,11 @@ function App() {
             activeId={focusedId}
             onSelect={openNote}
             onClose={(id) => dispatch({ type: "close", id })}
-            onNew={() => createNote(null)}
+            onNew={() => newNote(null)}
             layout={layout}
             narrow={narrow}
             onLayout={(l) => dispatch({ type: "layout", layout: l })}
+            onTabContextMenu={openTabMenu}
             alsoShownId={layout === "single" ? null : paneNotes[1 - focusedPane]}
           />
           <Header
@@ -464,7 +570,7 @@ function App() {
               renamingNoteId={renamingNoteId}
               renameValue={renameValue}
               setSidebarOpen={setSidebarOpen}
-              createNote={createNote}
+              createNote={newNote}
               handleSelectNote={openNote}
               setRenameValue={setRenameValue}
               setRenamingNoteId={setRenamingNoteId}
@@ -479,7 +585,7 @@ function App() {
               onOpenBeside={narrow ? undefined : openBeside}
             />
           ) : sideView === "search" ? (
-            <SearchPanel notes={notes} folders={folders} activeId={focusedId} onOpen={openNote} focusToken={searchFocus} />
+            <SearchPanel notes={notes} folders={folders} activeId={focusedId} onOpen={openNote} focusToken={searchFocus} seed={searchSeed} />
           ) : sideView === "outline" ? (
             <OutlinePanel editor={editor} />
           ) : (
@@ -533,7 +639,7 @@ function App() {
                     zoomBy={zoomBy}
                     onFocus={() => layout !== "single" && dispatch({ type: "focus", pane: i })}
                     onTogglePin={() => note && dispatch({ type: "pin", id: note.id })}
-                    onNewNote={() => createNote(null)}
+                    onNewNote={() => newNote(null)}
                     onTags={(tags) => note && void setTags(note.id, tags)}
                     tagSuggestions={tagNames}
                     onState={onPaneState}
@@ -574,7 +680,7 @@ function App() {
         notes={notes}
         folders={folders}
         onSelectNote={openNote}
-        onNewNote={() => createNote(null)}
+        onNewNote={() => newNote(null)}
         onNewFolder={() => createFolder("New folder")}
         onToggleTheme={() => setIsDark(!isDark)}
         onZen={() => setZenMode(true)}

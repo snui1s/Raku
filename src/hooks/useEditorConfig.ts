@@ -4,6 +4,8 @@ import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ResizableImage } from "../components/ResizableImage";
 import { CodeBlockView } from "../components/Editor/CodeBlockView";
 import { saveImage } from "../utils/imageUtils";
+import { hrefToOpen } from "../utils/link";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 export function useEditorConfig(options: { autofocus?: boolean } = {}) {
   const editor = useEditor({
@@ -13,6 +15,15 @@ export function useEditorConfig(options: { autofocus?: boolean } = {}) {
       attributes: {
         spellCheck: "false",
         class: `prose prose-sm sm:prose lg:prose-lg xl:prose-2xl max-w-none min-h-[55vh] focus:outline-none prose-neutral dark:prose-invert`,
+      },
+
+      // Ctrl+click opens a link in the browser; a plain click only puts the caret in it
+      handleClick: (_view, _pos, event) => {
+        const href = hrefToOpen(event);
+        if (!href) return false;
+        event.preventDefault();
+        void openUrl(href).catch(() => {});
+        return true;
       },
 
       handlePaste: (view, event) => {

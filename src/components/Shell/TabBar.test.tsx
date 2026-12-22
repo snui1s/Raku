@@ -18,6 +18,22 @@ const setup = (activeId: string | null = "b", over: { layout?: Layout; alsoShown
   return handlers;
 };
 
+describe("TabBar right-click", () => {
+  it("tells the app which tab was right-clicked and keeps the browser menu away", () => {
+    const onTabContextMenu = vi.fn();
+    render(<TabBar tabs={tabs} activeId="b" layout="single" onSelect={vi.fn()} onClose={vi.fn()} onNew={vi.fn()} onLayout={vi.fn()} onTabContextMenu={onTabContextMenu} />);
+    const notPrevented = fireEvent.contextMenu(screen.getAllByRole("tab")[1]);
+    expect(notPrevented).toBe(false);
+    expect(onTabContextMenu).toHaveBeenCalledTimes(1);
+    expect(onTabContextMenu.mock.calls[0][0]).toBe("b");
+  });
+
+  it("leaves the right-click alone when the app gives no menu", () => {
+    setup();
+    expect(fireEvent.contextMenu(screen.getAllByRole("tab")[1])).toBe(true);
+  });
+});
+
 describe("TabBar", () => {
   it("is a tab list with one tab per note and marks the open one", () => {
     setup("b");
