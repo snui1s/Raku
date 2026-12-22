@@ -9,7 +9,7 @@ Click **New note** in the sidebar and start typing. The first line becomes the n
 
 The toolbar sits above the note. Select some text, then choose a formatting control. With no selection, text styles such as bold apply to what you type next.
 
-<img src="/docs/editor-dark.png" alt="Raku in dark mode, with the formatting toolbar above a note containing headings, a bulleted list, a checklist, highlights and a quote." width="1440" height="900" loading="lazy" decoding="async" />
+<img src="/docs/editor-dark.png" alt="Raku in dark mode, with the formatting toolbar above two notes side by side containing headings, a checklist, a code block, a bulleted list and quotes." width="1440" height="900" loading="lazy" decoding="async" />
 
 Hover over a toolbar button to see its name. If the toolbar is hidden, click **Show Toolbar** or press `Ctrl` + `Shift` + `T`.
 

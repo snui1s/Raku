@@ -16,24 +16,27 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/light.png" alt="Raku in light mode" width="100%" />
+  <img src="docs/screenshots/light.png" alt="Raku in light mode: tabs, the notes panel with folders, and two notes side by side with line numbers" width="100%" />
 </p>
 
 ## Features
 
 - **Local first:** notes, folders and images stay on your computer, with no account and no telemetry
 - **Open source:** [MIT licensed](LICENSE); release installers are built from this repository by a public GitHub Actions workflow
-- **Small:** the installer is about 5 MB, and the app uses about 170 MB of memory when idle (WebView2 included)
-- **Rich text:** headings, lists, checklists, quotes, highlights, fonts and colors
-- **Folders:** organize notes and move them with drag and drop
-- **Quick search:** `Ctrl K` jumps to any note
+- **Small:** the installer is about 5 MB, and the app uses about 135 MB of memory when idle (WebView2 included)
+- **Tabs and two panes:** keep several notes open, and put two side by side or stacked
+- **Rich text:** headings, lists, checklists, quotes, highlights, links, fonts and colors, with the text size in 1 px steps
+- **Code blocks:** syntax colours, line numbers and a Copy button
+- **Folders, tags and pins:** organize notes, and move them with drag and drop
+- **Find anything:** `Ctrl K` jumps to a note or runs a command, `Ctrl F` finds in the note, `Ctrl Shift F` searches them all, and the outline lists a note's headings
+- **Right-click menus:** format, turn a line into a heading or list, insert, and act on tabs, folders and notes
 - **Zoom and settings:** `Ctrl` + scroll zooms the paper; width, line spacing and interface scale are adjustable
 - **Themes:** light and dark, with 8 color palettes
 - **Export and backup:** Markdown, PDF, and full backup and restore
 - **Focus tools:** zen mode and a Pomodoro timer
 - **Auto-update:** new versions install from within the app
 
-Measured on a Core Ultra 7 laptop with 32 GB RAM: the window appears in under 0.1 s and the app finishes starting in about 2 s. See [bench/](bench/README.md) to measure your own machine.
+Measured on a Core Ultra 7 laptop with 32 GB RAM: the window appears in under 0.1 s and the app finishes starting in about 1.3 s. See [bench/](bench/README.md) to measure your own machine.
 
 ## Development
 
