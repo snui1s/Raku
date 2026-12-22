@@ -9,7 +9,10 @@ vi.mock("@tauri-apps/plugin-fs", () => import("../tools/fake-tauri/fs"));
 vi.mock("@tauri-apps/plugin-updater", () => import("../tools/fake-tauri/updater"));
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => import("../tools/fake-tauri/clipboard"));
 
-beforeAll(() => {
+// The first test loads the whole app, which takes longer than the default five seconds on a busy machine
+vi.setConfig({ testTimeout: 20000, hookTimeout: 20000 });
+
+beforeAll(async () => {
   vi.stubGlobal("__APP_VERSION__", "0.0.0");
   // jsdom has no layout; ProseMirror asks a Range where the caret is when a note takes the focus
   Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
@@ -20,6 +23,7 @@ beforeAll(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
   })) as unknown as typeof window.matchMedia;
+  await import("./App");
 });
 
 afterEach(() => {
@@ -86,5 +90,25 @@ describe("App: tabs and shortcuts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Notes" }));
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(box().value).toBe("");
+  });
+});
+
+describe("App: AltGr typing is not a shortcut", () => {
+  // Windows reports AltGr as Ctrl+Alt, with the typed character as the key
+  const altGr = (k: string, code: string, shiftKey = false) => {
+    const e = new KeyboardEvent("keydown", { key: k, code, ctrlKey: true, altKey: true, shiftKey, bubbles: true, cancelable: true });
+    act(() => void window.dispatchEvent(e));
+    return e.defaultPrevented;
+  };
+
+  it("leaves the character to be typed: no palette, Zen mode, layout change or toolbar toggle", async () => {
+    await start();
+    expect(altGr("ł", "KeyK")).toBe(false);
+    expect(altGr("Ż", "KeyZ", true)).toBe(false);
+    expect(altGr("\\", "Minus")).toBe(false);
+    expect(altGr("Ŧ", "KeyT", true)).toBe(false);
+    expect(screen.queryByLabelText("Search notes or run a command")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Hide Toolbar/ })).toBeTruthy();
+    expect(screen.queryAllByRole("tab").length).toBeGreaterThan(0);
   });
 });

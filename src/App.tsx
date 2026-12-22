@@ -64,7 +64,7 @@ function App() {
   // Keyboard shortcut Ctrl+Shift+Z or Esc to toggle/exit Zen mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && pressed(e, "z")) {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && pressed(e, "z")) {
         e.preventDefault();
         setZenMode((prev) => !prev);
       } else if (e.key === "Escape" && zenMode) {
@@ -223,7 +223,7 @@ function App() {
   useEffect(() => {
     const next: Record<Layout, Layout> = { single: "cols", cols: "rows", rows: "single" };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && pressed(e, "\\")) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && pressed(e, "\\")) {
         e.preventDefault();
         // A window that is too narrow shows one pane whatever the layout, so there is nothing to cycle
         if (!narrow) dispatch({ type: "layout", layout: next[workspace.layout] });
@@ -237,7 +237,7 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && pressed(e, "k")) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && pressed(e, "k")) {
         e.preventDefault();
         setPaletteOpen((o) => !o);
       }

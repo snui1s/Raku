@@ -76,7 +76,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
   // Keyboard shortcut Ctrl+Shift+T / Cmd+Shift+T to toggle toolbar
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && pressed(e, "t")) {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && pressed(e, "t")) {
         e.preventDefault();
         setIsVisible((prev) => !prev);
       }
