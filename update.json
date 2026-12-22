@@ -1,11 +1,11 @@
 {
-  "version": "1.1.3",
-  "notes": "Release v1.1.3",
-  "pub_date": "2026-11-10T08:48:43.702Z",
+  "version": "1.2.0",
+  "notes": "Release v1.2.0",
+  "pub_date": "2026-12-22T03:59:39.318Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTTE9ySWw2eHhJSHpVSjgyRVEyVU1GeDRQaERqeHlNSUxPRUF0eG5nYmJOenBnNUtKY0ltOXkyNGZYQ1lPSXVqVDdicUFESUR5My9rMWJkckFVTHpyTUUzYzc3TVZQWndVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0MzAwNTE3CWZpbGU6UmFrdV8xLjEuM194NjQtc2V0dXAuZXhlCk5IamUyY2ZjbU9PM3pFUWdCY2N2SVlxbFZyTHhHcEVZTlE3bnBLTC9ST3hYZlNSNjFMTDd4c21QWGZTbUVJYnV0TnlhOVhHRGhlUjhoRXhSZ25kckN3PT0K",
-      "url": "https://github.com/snui1s/Raku/releases/download/v1.1.3/Raku_1.1.3_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTTE9ySWw2eHhJSHhJT3dwSFB4dkVRNkpoaHpvcE5kSDF0dEtWM0VwT3dMSG5RTGM0Mk9xOUY4TlovYTNFN1BIblE3RW9SUE85R2dYcEg0SWpmUEFKa1liYll3YUZRQ3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTExOTcwCWZpbGU6UmFrdV8xLjIuMF94NjQtc2V0dXAuZXhlCkJwOFl6Zlk4cFVPdmVpRzRnU3BFZEdFM2c5aUxQaG1QOWtFU0pmUmM4dlgrODJBYUcvcmRlRVFqZnhWeGZHbG1ha3FpeUxpbno3TU1MdE1sR0F6ZENnPT0K",
+      "url": "https://github.com/snui1s/Raku/releases/download/v1.2.0/Raku_1.2.0_x64-setup.exe"
     }
   }
 }
