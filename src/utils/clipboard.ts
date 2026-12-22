@@ -1,3 +1,5 @@
+import { readText } from "@tauri-apps/plugin-clipboard-manager";
+
 /**
  * Puts text on the clipboard. Tries the clipboard API first; when a webview refuses it, falls back to
  * selecting the text in a hidden field and copying that. Resolves to false when neither works.
@@ -26,5 +28,17 @@ export async function copyText(text: string): Promise<boolean> {
   } finally {
     field.remove();
     before?.focus?.();
+  }
+}
+
+/**
+ * The text on the clipboard, or an empty string when there is none or it cannot be read. Goes through
+ * the app rather than the web API, which makes the webview ask the user for permission each time.
+ */
+export async function readClipboardText(): Promise<string> {
+  try {
+    return (await readText()) ?? "";
+  } catch {
+    return "";
   }
 }

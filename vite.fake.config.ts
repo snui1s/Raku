@@ -17,6 +17,7 @@ export default defineConfig({
       "@tauri-apps/plugin-sql": fake("sql.ts"),
       "@tauri-apps/plugin-fs": fake("fs.ts"),
       "@tauri-apps/plugin-updater": fake("updater.ts"),
+      "@tauri-apps/plugin-clipboard-manager": fake("clipboard.ts"),
     },
   },
   server: { port: 5174, strictPort: true },

@@ -7,6 +7,8 @@
     "core:default",
     "opener:default",
     "fs:default",
+    "clipboard-manager:allow-read-text",
+    "clipboard-manager:allow-write-text",
     "sql:default",
     "sql:allow-load",
     "sql:allow-execute",

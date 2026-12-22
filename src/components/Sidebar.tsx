@@ -60,6 +60,9 @@ const smallBtn = barBtn();
 
 type NoteSection = "pinned" | "list";
 
+// Room the note menu needs to the right of the pointer so it is not cut off (its widest row plus padding)
+const NOTE_MENU_ROOM = 200;
+
 const menuItem = `${sharedMenuItem()} text-xs! px-2!`;
 
 const sectionLabel =
@@ -104,8 +107,8 @@ export function Sidebar({
     id: string;
     section: NoteSection;
     view: "actions" | "move";
-    // where the "…" button is, so the menu can sit under it
-    anchor: { top: number; bottom: number; right: number };
+    // where the "…" button is (the menu hangs from its right edge), or where the pointer was (from its left edge)
+    anchor: { top: number; bottom: number; right?: number; left?: number };
   } | null>(null);
   // The menu is drawn on top of everything (a folder hides what spills out of it). It opens upward when there is no room below.
   const [flipUp, setFlipUp] = useState(false);
@@ -327,7 +330,22 @@ export function Sidebar({
     const isDragged = drag?.id === note.id;
     const menuOpen = noteMenu?.id === note.id && noteMenu.section === section;
     return (
-      <div key={note.id} className="group relative flex items-center gap-0.5">
+      <div
+        key={note.id}
+        className="group relative flex items-center gap-0.5"
+        // Right-click opens the same menu as the "…" button, at the pointer. The rename box keeps the text menu.
+        onContextMenu={(e) => {
+          if ((e.target as Element).closest("input")) return;
+          e.preventDefault();
+          setFlipUp(false);
+          setNoteMenu({
+            id: note.id,
+            section,
+            view: "actions",
+            anchor: { top: e.clientY, bottom: e.clientY, left: Math.min(e.clientX, window.innerWidth - NOTE_MENU_ROOM) },
+          });
+        }}
+      >
         <button
           onPointerDown={(e) => startPointerDrag(e, note)}
           onClick={(e) => {
@@ -406,12 +424,14 @@ export function Sidebar({
             onKeyDown={onMenuKeyDown}
             style={{
               position: "fixed",
-              right: window.innerWidth - noteMenu.anchor.right,
+              ...(noteMenu.anchor.left !== undefined
+                ? { left: noteMenu.anchor.left }
+                : { right: window.innerWidth - (noteMenu.anchor.right ?? 0) }),
               ...(flipUp
                 ? { bottom: window.innerHeight - noteMenu.anchor.top + 4 }
                 : { top: noteMenu.anchor.bottom + 4 }),
             }}
-            className={`${menuPanel} min-w-[10.625rem] p-1.5 text-xs ${flipUp ? "origin-bottom-right" : "origin-top-right"}`}
+            className={`${menuPanel} min-w-[10.625rem] p-1.5 text-xs ${noteMenu.anchor.left !== undefined ? (flipUp ? "origin-bottom-left" : "origin-top-left") : flipUp ? "origin-bottom-right" : "origin-top-right"}`}
           >
             {noteMenu.view === "actions" ? (
               <>

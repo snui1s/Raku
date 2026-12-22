@@ -31,6 +31,8 @@ import { useAppUpdate } from "./hooks/useAppUpdate";
 import { flushAllEditors } from "./hooks/useNoteEditor";
 import { useNarrow } from "./hooks/useNarrow";
 import { useShortcut } from "./hooks/useShortcut";
+import { useContextMenu } from "./hooks/useContextMenu";
+import { ContextMenu } from "./components/ContextMenu";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { orderedTabs, type Layout } from "./utils/workspace";
 
@@ -140,6 +142,12 @@ function App() {
       return next;
     });
   }, []);
+  // Right-click: our own menu in a note and in text boxes, none of the browser's
+  const editorAt = useCallback(
+    (dom: Element) => paneStates.find((s) => s?.editor?.view.dom === dom)?.editor ?? null,
+    [paneStates]
+  );
+  const { menu: contextMenu, close: closeContextMenu } = useContextMenu(editorAt);
   const focusedState = paneStates[focusedPane];
   const editor = focusedState?.editor ?? null;
   const dirty = focusedState?.dirty ?? false;
@@ -374,6 +382,17 @@ function App() {
           <span>{saveError}</span>
           <button onClick={clearSaveError} className="underline underline-offset-2 hover:no-underline focus-visible:no-underline">Dismiss</button>
         </div>
+      )}
+
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          label={contextMenu.label}
+          items={contextMenu.items}
+          fromKeyboard={contextMenu.fromKeyboard}
+          onClose={closeContextMenu}
+        />
       )}
 
       <ConfirmDialog

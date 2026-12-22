@@ -156,6 +156,25 @@ describe("Sidebar note menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("opens the same menu on a right-click, where the pointer is", () => {
+    setup();
+    const row = screen.getByText("Loose note").closest("div.group")!;
+    const notPrevented = fireEvent.contextMenu(row, { button: 2, clientX: 70, clientY: 90 });
+    expect(notPrevented).toBe(false);
+    const menu = screen.getByRole("menu");
+    expect(menu.style.left).toBe("70px");
+    expect(menu.style.top).toBe("94px");
+    expect(itemNames()).toContain("Rename");
+  });
+
+  it("keeps the text menu for the rename box instead of the note menu", () => {
+    setup(notes, { renamingNoteId: "n1", renameValue: "Loose note" });
+    const box = screen.getByDisplayValue("Loose note");
+    const notPrevented = fireEvent.contextMenu(box, { button: 2 });
+    expect(notPrevented).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
   it("says it opens a menu, and whether it is open", () => {
     setup();
     const t = trigger("Loose note");

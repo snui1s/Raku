@@ -55,6 +55,11 @@ export function FontSizeControl({ editor, open, onOpenChange }: FontSizeControlP
         value={shown}
         aria-haspopup="menu"
         aria-expanded={open}
+        // A size is picked from the list or typed, so a right-click here has no text menu and does not open the list
+        data-no-context-menu
+        onMouseDown={(e) => {
+          if (e.button === 2) e.preventDefault();
+        }}
         onFocus={(e) => {
           setDraft(current === null ? "" : String(current));
           e.currentTarget.select();
