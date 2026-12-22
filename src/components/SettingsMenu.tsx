@@ -42,6 +42,7 @@ const WIDTHS: { id: PaperWidth; label: string }[] = [
 const SHORTCUTS: [string, string][] = [
   ["Search / jump to note", shortcut("Mod+K")],
   ["New note", shortcut("Mod+N")],
+  ["Close tab", shortcut("Mod+W")],
   ["Zoom paper", `${shortcut("Mod")} + Scroll`],
   ["Zoom in / out / reset", `${shortcut("Mod")} + / - / 0`],
   ["Zen mode", shortcut("Mod+Shift+Z")],

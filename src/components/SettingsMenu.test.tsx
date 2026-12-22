@@ -29,6 +29,12 @@ const setup = (open = true, settings = DEFAULT_SETTINGS) => {
 };
 
 describe("SettingsMenu", () => {
+  it("lists the shortcuts for a new note and for closing a tab", () => {
+    setup();
+    expect(screen.getByText("New note")).toBeTruthy();
+    expect(screen.getByText("Close tab")).toBeTruthy();
+  });
+
   it("opens from the gear button", () => {
     const p = setup(false);
     fireEvent.click(screen.getByTitle("Settings"));

@@ -30,6 +30,7 @@ import { countTags } from "./utils/tags";
 import { useAppUpdate } from "./hooks/useAppUpdate";
 import { flushAllEditors } from "./hooks/useNoteEditor";
 import { useNarrow } from "./hooks/useNarrow";
+import { useShortcut } from "./hooks/useShortcut";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { orderedTabs, type Layout } from "./utils/workspace";
 
@@ -233,17 +234,17 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // New note (Ctrl+N), the same as the + in the tab bar. The settings menu lists this shortcut.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        void createNote(null);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [createNote]);
+  // A new note opens with the caret in it, so you can type at once. Every way to make a note goes through here.
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
+  const newNote = useCallback(
+    async (folderId: string | null = null) => {
+      await createNote(folderId);
+      requestAnimationFrame(() => editorRef.current?.commands.focus());
+    },
+    [createNote]
+  );
+  useShortcut("n", () => void newNote(null));
 
   const folderNameOf = (id?: string | null) =>
     folders.find((f) => f.id === id)?.name ?? "Inbox";
@@ -267,16 +268,7 @@ function App() {
     };
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        saveNow();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [saveNow]);
+  useShortcut("s", saveNow);
 
   // Save every open editor when the window closes
   useEffect(() => {
@@ -326,10 +318,18 @@ function App() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const noteToDelete = pendingDelete ? notes.find((n) => n.id === pendingDelete) ?? null : null;
 
+  // Ctrl+W closes the tab of the note in the focused pane, the same as its x. A dialog on top keeps the key.
+  const closeShownTab = useCallback(() => {
+    if (!shownNote || paletteOpen || isSettingsOpen || pendingDelete) return;
+    dispatch({ type: "close", id: shownNote.id });
+  }, [shownNote, paletteOpen, isSettingsOpen, pendingDelete, dispatch]);
+  useShortcut("w", closeShownTab);
+
   // What Ctrl+K offers after a ">"
   const paletteCommands = useMemo<PaletteCommand[]>(
     () => [
       { key: "c-save", label: "Save the note", hint: shortcut("Mod+S"), run: () => void saveNow() },
+      { key: "c-close", label: "Close this tab", hint: shortcut("Mod+W"), run: closeShownTab },
       { key: "c-find", label: "Find in this note", hint: shortcut("Mod+F"), run: () => setFindPane(focusedPane) },
       { key: "c-search", label: "Search all notes", hint: shortcut("Mod+Shift+F"), run: () => showView("search") },
       { key: "c-notes", label: "Show the notes panel", run: () => showView("notes") },
@@ -345,7 +345,7 @@ function App() {
             { key: "c-rows", label: "Layout: stacked", run: () => dispatch({ type: "layout", layout: "rows" }) },
           ]),
     ],
-    [saveNow, focusedPane, showView, sidebarOpen, narrow, dispatch]
+    [saveNow, closeShownTab, focusedPane, showView, sidebarOpen, narrow, dispatch]
   );
 
   if (loadError) {
@@ -404,7 +404,7 @@ function App() {
             activeId={focusedId}
             onSelect={openNote}
             onClose={(id) => dispatch({ type: "close", id })}
-            onNew={() => createNote(null)}
+            onNew={() => newNote(null)}
             layout={layout}
             narrow={narrow}
             onLayout={(l) => dispatch({ type: "layout", layout: l })}
@@ -464,7 +464,7 @@ function App() {
               renamingNoteId={renamingNoteId}
               renameValue={renameValue}
               setSidebarOpen={setSidebarOpen}
-              createNote={createNote}
+              createNote={newNote}
               handleSelectNote={openNote}
               setRenameValue={setRenameValue}
               setRenamingNoteId={setRenamingNoteId}
@@ -533,7 +533,7 @@ function App() {
                     zoomBy={zoomBy}
                     onFocus={() => layout !== "single" && dispatch({ type: "focus", pane: i })}
                     onTogglePin={() => note && dispatch({ type: "pin", id: note.id })}
-                    onNewNote={() => createNote(null)}
+                    onNewNote={() => newNote(null)}
                     onTags={(tags) => note && void setTags(note.id, tags)}
                     tagSuggestions={tagNames}
                     onState={onPaneState}
@@ -574,7 +574,7 @@ function App() {
         notes={notes}
         folders={folders}
         onSelectNote={openNote}
-        onNewNote={() => createNote(null)}
+        onNewNote={() => newNote(null)}
         onNewFolder={() => createFolder("New folder")}
         onToggleTheme={() => setIsDark(!isDark)}
         onZen={() => setZenMode(true)}
